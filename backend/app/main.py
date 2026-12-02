@@ -15,6 +15,7 @@ from app.api import (
     proposals,
     recurring,
     transactions,
+    transcription,
 )
 from app.config import get_settings
 from app.errors import (
@@ -25,6 +26,7 @@ from app.errors import (
     InvalidInputError,
     NotFoundError,
 )
+from app.services.transcription import preload_in_background
 
 _STATUS: dict[type[DomainError], int] = {
     NotFoundError: 404,
@@ -42,6 +44,9 @@ async def _domain_error_handler(_: Request, exc: Exception) -> JSONResponse:
 
 @asynccontextmanager
 async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    if settings.whisper_preload:
+        preload_in_background(settings)
     yield
     shutdown_tracers()
 
@@ -63,6 +68,7 @@ def create_app() -> FastAPI:
     app.include_router(dashboard.router)
     app.include_router(budgets.router)
     app.include_router(chat.router)
+    app.include_router(transcription.router)
 
     @app.get("/health", tags=["system"])
     async def health() -> dict[str, str]:

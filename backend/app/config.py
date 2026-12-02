@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -32,6 +33,12 @@ class Settings(BaseSettings):
     langfuse_base_url: str = "https://cloud.langfuse.com"
     langfuse_environment: str = "development"
     langfuse_capture_content: bool = True
+
+    whisper_engine: Literal["mlx", "faster"] = "mlx"
+    whisper_mlx_model: str = "mlx-community/whisper-large-v3-turbo"
+    whisper_model: str = "small"
+    whisper_compute_type: str = "int8"
+    whisper_preload: bool = True
 
     @property
     def jwt_issuer(self) -> str:

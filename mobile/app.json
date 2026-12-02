@@ -23,7 +23,14 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Mikrofon jest potrzebny, żeby dyktować wiadomości do asystenta.",
+          "enableBackgroundRecording": false
+        }
+      ]
     ],
     "scheme": "financeassistant",
     "experiments": {

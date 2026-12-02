@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -13,10 +13,13 @@ import {
   View,
 } from 'react-native';
 
+import { DictationBar } from '@/components/dictation/DictationBar';
+import { MicButton } from '@/components/dictation/MicButton';
 import { ProposalCard } from '@/components/ProposalCard';
 import { colors, radius, spacing } from '@/components/theme';
 import { Chip } from '@/components/ui';
 import { type AssistantItem, type ChatItem, useChat } from '@/hooks/useChat';
+import { useDictation } from '@/hooks/useDictation';
 
 const EXAMPLES = [
   'Kawa 14 zł i bilet 4,40',
@@ -66,6 +69,25 @@ export default function ChatScreen() {
   const input = useRef<ComponentRef<typeof TextInput>>(null);
 
   const { q } = useLocalSearchParams<{ q?: string }>();
+
+  const [armed, setArmed] = useState(false);
+  const onDictated = useCallback(
+    (text: string) => {
+      if (sending) setDraft((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+      else void send(text);
+    },
+    [sending, send],
+  );
+  const dictation = useDictation(onDictated);
+  const { activate, deactivate } = dictation;
+  useFocusEffect(
+    useCallback(() => {
+      activate();
+      return deactivate;
+    }, [activate, deactivate]),
+  );
+  const voice = dictation.phase !== 'idle';
+  const showSend = !voice && (sending || draft.trim().length > 0);
 
   const submit = (text: string) => {
     if (!text.trim() || sending) return;
@@ -122,8 +144,25 @@ export default function ChatScreen() {
           </View>
         }
       />
+      {dictation.message ? (
+        <Pressable onPress={dictation.clearMessage} style={styles.notice}>
+          <Ionicons
+            name={dictation.message.tone === 'error' ? 'mic-off-outline' : 'mic-outline'}
+            size={16}
+            color={dictation.message.tone === 'error' ? colors.danger : colors.muted}
+          />
+          <Text
+            style={[
+              styles.noticeText,
+              dictation.message.tone === 'error' && { color: colors.danger },
+            ]}
+          >
+            {dictation.message.text}
+          </Text>
+        </Pressable>
+      ) : null}
       <View style={styles.inputRow}>
-        {items.length > 0 ? (
+        {!voice && items.length > 0 ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Nowa rozmowa"
@@ -133,32 +172,56 @@ export default function ChatScreen() {
             <Ionicons name="refresh" size={22} color={colors.muted} />
           </Pressable>
         ) : null}
-        <TextInput
-          ref={input}
-          value={draft}
-          onChangeText={setDraft}
-          placeholder="Napisz wiadomość…"
-          placeholderTextColor={colors.muted}
-          multiline
-          maxLength={2000}
-          style={styles.input}
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Wyślij"
-          onPress={() => submit(draft)}
-          disabled={sending || !draft.trim()}
-          style={({ pressed }) => [
-            styles.send,
-            (sending || !draft.trim() || pressed) && { opacity: 0.5 },
-          ]}
-        >
-          {sending ? (
-            <ActivityIndicator color={colors.primaryText} />
-          ) : (
-            <Ionicons name="arrow-up" size={20} color={colors.primaryText} />
-          )}
-        </Pressable>
+        {voice ? (
+          <DictationBar
+            phase={dictation.phase}
+            levels={dictation.levels}
+            seconds={dictation.seconds}
+            armed={armed}
+          />
+        ) : (
+          <TextInput
+            ref={input}
+            value={draft}
+            onChangeText={(text) => {
+              setDraft(text);
+              if (dictation.message) dictation.clearMessage();
+            }}
+            placeholder="Napisz albo przytrzymaj mikrofon…"
+            placeholderTextColor={colors.muted}
+            multiline
+            maxLength={2000}
+            style={styles.input}
+          />
+        )}
+        {showSend ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Wyślij"
+            onPress={() => submit(draft)}
+            disabled={sending || !draft.trim()}
+            style={({ pressed }) => [
+              styles.send,
+              (sending || !draft.trim() || pressed) && { opacity: 0.5 },
+            ]}
+          >
+            {sending ? (
+              <ActivityIndicator color={colors.primaryText} />
+            ) : (
+              <Ionicons name="arrow-up" size={20} color={colors.primaryText} />
+            )}
+          </Pressable>
+        ) : (
+          <MicButton
+            phase={dictation.phase}
+            level={dictation.levels.at(-1) ?? 0}
+            armed={armed}
+            onStart={() => void dictation.start()}
+            onStop={() => void dictation.stop()}
+            onCancel={() => void dictation.cancel()}
+            onArmedChange={setArmed}
+          />
+        )}
       </View>
     </KeyboardAvoidingView>
   );
@@ -215,4 +278,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    backgroundColor: colors.card,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  noticeText: { flex: 1, fontSize: 13, color: colors.muted },
 });

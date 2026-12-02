@@ -1,3 +1,5 @@
+import { File } from 'expo-file-system';
+
 import { env } from './env';
 import { supabase } from './supabase';
 import type {
@@ -51,6 +53,19 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
+async function upload<T>(path: string, form: FormData): Promise<T> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  const res = await fetch(`${env.apiUrl}${path}`, {
+    method: 'POST',
+    body: form,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  const body: unknown = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, detailMessage(body, res.status));
+  return body as T;
+}
+
 function query(params: Record<string, string | number | undefined>): string {
   const entries = Object.entries(params).filter(
     (e): e is [string, string | number] => e[1] !== undefined && e[1] !== '',
@@ -99,4 +114,9 @@ export const api = {
     request<RecurringRule>(`/recurring/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
   deleteRecurring: (id: string) => request<void>(`/recurring/${id}`, { method: 'DELETE' }),
   rejectProposal: (id: string) => request<unknown>(`/proposals/${id}/reject`, { method: 'POST' }),
+  transcribe: (uri: string) => {
+    const form = new FormData();
+    form.append('audio', new File(uri));
+    return upload<{ text: string }>('/chat/transcribe', form);
+  },
 };

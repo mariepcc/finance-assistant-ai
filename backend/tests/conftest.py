@@ -71,7 +71,7 @@ def app(session_factory: async_sessionmaker[AsyncSession]) -> FastAPI:
             yield s
 
     application.dependency_overrides[get_settings] = lambda: Settings(
-        supabase_jwt_secret=JWT_SECRET, anthropic_api_key=None
+        supabase_jwt_secret=JWT_SECRET, anthropic_api_key=None, langfuse_public_key=None
     )
     application.dependency_overrides[get_session] = _session
     return application
