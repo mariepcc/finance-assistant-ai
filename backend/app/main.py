@@ -1,7 +1,11 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.agent.tracing import shutdown_tracers
 from app.api import (
     budgets,
     categories,
@@ -36,8 +40,14 @@ async def _domain_error_handler(_: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=_STATUS.get(type(exc), 400), content={"detail": exc.message})
 
 
+@asynccontextmanager
+async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
+    yield
+    shutdown_tracers()
+
+
 def create_app() -> FastAPI:
-    app = FastAPI(title="Asystent finansowy AI", version="0.1.0")
+    app = FastAPI(title="Asystent finansowy AI", version="0.1.0", lifespan=_lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=get_settings().cors_origins,

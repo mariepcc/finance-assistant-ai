@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     agent_timeout_s: float = 60.0
     chat_history_limit: int = 6
 
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_base_url: str = "https://cloud.langfuse.com"
+    langfuse_environment: str = "development"
+    langfuse_capture_content: bool = True
+
     @property
     def jwt_issuer(self) -> str:
         return f"{self.supabase_url.rstrip('/')}/auth/v1"

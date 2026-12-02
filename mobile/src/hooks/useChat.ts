@@ -28,6 +28,7 @@ export type ChatItem = UserItem | AssistantItem;
 
 let counter = 0;
 const nextId = () => `${Date.now()}-${++counter}`;
+const newSessionId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export function historyFrom(items: ChatItem[]): ChatTurn[] {
   const turns: ChatTurn[] = [];
@@ -62,6 +63,7 @@ export function useChat() {
   const [items, setItems] = useState<ChatItem[]>([]);
   const [sending, setSending] = useState(false);
   const categories = useRef<string[]>([]);
+  const sessionId = useRef(newSessionId());
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => () => abort.current?.abort(), []);
@@ -96,7 +98,12 @@ export function useChat() {
       abort.current = controller;
       try {
         await streamChat(
-          { message, history, previous_categories: categories.current },
+          {
+            message,
+            history,
+            previous_categories: categories.current,
+            session_id: sessionId.current,
+          },
           (event) => {
             if (event.type === 'done') categories.current = event.data.categories;
             update(assistantId, (item) => applyEvent(item, event));
@@ -149,6 +156,7 @@ export function useChat() {
   const reset = useCallback(() => {
     abort.current?.abort();
     categories.current = [];
+    sessionId.current = newSessionId();
     setItems([]);
     setSending(false);
   }, []);

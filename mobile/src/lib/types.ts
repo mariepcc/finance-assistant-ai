@@ -257,4 +257,5 @@ export interface ChatRequest {
   message: string;
   history: ChatTurn[];
   previous_categories: string[];
+  session_id?: string;
 }

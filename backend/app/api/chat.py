@@ -10,6 +10,7 @@ from fastapi.responses import StreamingResponse
 from app.agent.llm import AnthropicLLM
 from app.agent.orchestrator import ChatInput, Orchestrator
 from app.agent.tools import connect
+from app.agent.tracing import get_tracer
 from app.agent.types import AgentError, ChatTurn, Event
 from app.api.deps import SessionDep
 from app.auth import CurrentUserDep
@@ -31,9 +32,10 @@ def get_agent_factory(settings: Annotated[Settings, Depends(get_settings)]) -> A
         key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else ""
         if not key:
             raise AgentError(NO_API_KEY)
-        llm = AnthropicLLM(key, timeout=settings.agent_timeout_s)
+        tracer = get_tracer(settings)
+        llm = AnthropicLLM(key, timeout=settings.agent_timeout_s, tracer=tracer)
         async with connect(settings.mcp_url, token) as gateway:
-            yield Orchestrator(llm, gateway, settings)
+            yield Orchestrator(llm, gateway, settings, tracer)
 
     return factory
 
@@ -61,6 +63,8 @@ async def chat(
         previous_categories=body.previous_categories,
         currency=profile.default_currency,
         today=date.today(),
+        user_id=str(user.id),
+        session_id=body.session_id,
     )
 
     async def stream() -> AsyncIterator[str]:

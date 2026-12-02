@@ -7,6 +7,7 @@ from typing import Any
 from app.agent.llm import LLM
 from app.agent.prompts import STEP_LIMIT_ANSWER, TOOL_STATUS
 from app.agent.tools import ToolDef, ToolGateway, ToolOutcome
+from app.agent.tracing import NOOP_TRACER, Tracer
 from app.agent.types import Event, Message, ToolCall, Usage
 
 NEED_OTHER_TOOLS = "need_other_tools"
@@ -66,6 +67,7 @@ async def run_worker(
     gateway: ToolGateway,
     effort: str,
     on_event: OnEvent = _noop,
+    tracer: Tracer = NOOP_TRACER,
 ) -> WorkerResult:
     allowed = {t.name for t in tools}
     api_tools = [t.to_api() for t in tools] + [NEED_OTHER_TOOLS_DEF]
@@ -73,11 +75,16 @@ async def run_worker(
     result = WorkerResult(text="")
 
     async def execute(call: ToolCall) -> ToolOutcome:
-        if call.name not in allowed:
-            outcome = ToolOutcome({"error": f"Narzędzie {call.name} nie jest dostępne"}, True)
-        else:
-            await on_event(Event("status", {"text": TOOL_STATUS.get(call.name, "Pracuję…")}))
-            outcome = await gateway.call(call.name, call.input)
+        with tracer.observe(call.name, as_type="tool", input=call.input) as span:
+            if call.name not in allowed:
+                outcome = ToolOutcome({"error": f"Narzędzie {call.name} nie jest dostępne"}, True)
+            else:
+                await on_event(Event("status", {"text": TOOL_STATUS.get(call.name, "Pracuję…")}))
+                outcome = await gateway.call(call.name, call.input)
+            if outcome.is_error:
+                span.update(output=outcome.data, level="ERROR")
+            else:
+                span.update(output=outcome.data)
         result.records.append(ToolRecord(call.name, call.input, outcome.data, outcome.is_error))
         kind = PROPOSAL_KINDS.get(call.name)
         if kind and not outcome.is_error and isinstance(outcome.data, dict):
