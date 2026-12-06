@@ -259,3 +259,104 @@ export interface ChatRequest {
   previous_categories: string[];
   session_id?: string;
 }
+
+export type ReportType = 'week' | 'month';
+
+export interface PeriodTotals {
+  key: string;
+  label: string;
+  date_from: string;
+  date_to: string;
+  income: string;
+  expense: string;
+  balance: string;
+}
+
+export interface ReportPeriod extends PeriodTotals {
+  closed: boolean;
+  expense_change_pct: string | null;
+}
+
+export interface ReportList {
+  type: ReportType;
+  currency: string;
+  items: ReportPeriod[];
+}
+
+export interface CategoryChange {
+  category_id: string;
+  name: string;
+  color: string | null;
+  amount: string;
+  previous_amount: string;
+  change_pct: string | null;
+}
+
+export interface DayAmount {
+  day: string;
+  amount: string;
+}
+
+export interface TrendPoint {
+  key: string;
+  label: string;
+  income: string;
+  expense: string;
+}
+
+export interface TopExpense {
+  occurred_on: string;
+  amount: string;
+  category: string;
+  subcategory: string | null;
+  note: string | null;
+}
+
+export interface UnusualExpense {
+  occurred_on: string;
+  amount: string;
+  category: string;
+  note: string | null;
+  median_amount: string;
+  times_median: string;
+}
+
+export interface UnusualCategory {
+  category: string;
+  total: string;
+  expected: string;
+  times_median: string;
+}
+
+export interface Report {
+  type: ReportType;
+  key: string;
+  label: string;
+  date_from: string;
+  date_to: string;
+  closed: boolean;
+  currency: string;
+  income: string;
+  expense: string;
+  balance: string;
+  savings_rate_pct: string | null;
+  previous: PeriodTotals;
+  expense_change_pct: string | null;
+  income_change_pct: string | null;
+  categories: CategoryChange[];
+  daily: DayAmount[];
+  previous_daily: DayAmount[];
+  trend: TrendPoint[];
+  top_expenses: TopExpense[];
+  biggest_increase: CategoryChange | null;
+  biggest_decrease: CategoryChange | null;
+  unusual_expenses: UnusualExpense[];
+  unusual_categories: UnusualCategory[];
+  budgets: { items: DashboardBudget[]; within_limit: number; exceeded: number } | null;
+  recurring_total: string;
+}
+
+export interface ReportSummary {
+  text: string | null;
+  generated_at: string | null;
+}

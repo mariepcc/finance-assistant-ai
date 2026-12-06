@@ -3,6 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '@/lib/api';
 import type {
   RecurringInput,
+  ReportType,
   TransactionFilters,
   TransactionInput,
   TransactionType,
@@ -19,6 +20,9 @@ export const keys = {
   budgets: (month: string) => ['budgets', month] as const,
   budgetSuggestions: ['budgets', 'suggestions'] as const,
   recurring: (id: string) => ['recurring', id] as const,
+  reports: (type: ReportType) => ['reports', type] as const,
+  report: (type: ReportType, key: string) => ['reports', type, key] as const,
+  reportSummary: (type: ReportType, key: string) => ['reports', type, key, 'summary'] as const,
 };
 
 export function useMe() {
@@ -92,6 +96,7 @@ function useInvalidateBudgets() {
     Promise.all([
       qc.invalidateQueries({ queryKey: ['budgets'] }),
       qc.invalidateQueries({ queryKey: ['dashboard'] }),
+      qc.invalidateQueries({ queryKey: ['reports'] }),
     ]);
 }
 
@@ -112,6 +117,7 @@ function useInvalidateTransactions() {
       qc.invalidateQueries({ queryKey: ['transactions'] }),
       qc.invalidateQueries({ queryKey: ['dashboard'] }),
       qc.invalidateQueries({ queryKey: ['budgets'] }),
+      qc.invalidateQueries({ queryKey: ['reports'] }),
     ]);
 }
 
@@ -167,6 +173,7 @@ function useInvalidateRecurring() {
       qc.invalidateQueries({ queryKey: ['transactions'] }),
       qc.invalidateQueries({ queryKey: ['dashboard'] }),
       qc.invalidateQueries({ queryKey: ['budgets'] }),
+      qc.invalidateQueries({ queryKey: ['reports'] }),
     ]);
 }
 
@@ -191,4 +198,26 @@ export function useDeleteRecurring() {
 
 export function useRejectProposal() {
   return useMutation({ mutationFn: api.rejectProposal });
+}
+
+export function useReports(type: ReportType) {
+  return useQuery({
+    queryKey: keys.reports(type),
+    queryFn: () => api.reports(type),
+    placeholderData: (previous) => (previous?.type === type ? previous : undefined),
+  });
+}
+
+export function useReport(type: ReportType, key: string) {
+  return useQuery({ queryKey: keys.report(type, key), queryFn: () => api.report(type, key) });
+}
+
+export function useReportSummary(type: ReportType, key: string, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.reportSummary(type, key),
+    queryFn: () => api.reportSummary(type, key),
+    enabled,
+    retry: false,
+    staleTime: Infinity,
+  });
 }

@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { SplashScreen, Stack } from 'expo-router';
+import { clearLastNotificationResponse, useLastNotificationResponse } from 'expo-notifications';
+import { router, SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { colors } from '@/components/theme';
 import { useMe } from '@/hooks/queries';
 import { ApiError } from '@/lib/api';
+import { reportTypeOf } from '@/lib/reportNotifications';
 import { AuthProvider, useAuth } from '@/providers/AuthProvider';
 
 void SplashScreen.preventAutoHideAsync();
@@ -40,6 +42,15 @@ function RootNavigator() {
     if (ready) SplashScreen.hide();
   }, [ready]);
 
+  const response = useLastNotificationResponse();
+  const reportType = response ? reportTypeOf(response) : null;
+
+  useEffect(() => {
+    if (!ready || !signedIn || !consented || !reportType) return;
+    clearLastNotificationResponse();
+    router.push({ pathname: '/reports', params: { type: reportType } });
+  }, [ready, signedIn, consented, reportType]);
+
   return (
     <Stack
       screenOptions={{
@@ -72,6 +83,8 @@ function RootNavigator() {
           options={{ title: 'Nowa stała płatność', presentation: 'modal' }}
         />
         <Stack.Screen name="recurring/[id]" options={{ title: 'Stała płatność' }} />
+        <Stack.Screen name="reports/index" options={{ title: 'Raporty' }} />
+        <Stack.Screen name="reports/[type]/[key]" options={{ title: 'Raport' }} />
       </Stack.Protected>
     </Stack>
   );

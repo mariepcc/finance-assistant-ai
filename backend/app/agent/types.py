@@ -1,8 +1,8 @@
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-Category = Literal["transactions", "analysis", "budgets", "recurring"]
-ROUTABLE: tuple[Category, ...] = ("transactions", "analysis", "budgets", "recurring")
+Category = Literal["transactions", "analysis", "budgets", "recurring", "reports"]
+ROUTABLE: tuple[Category, ...] = ("transactions", "analysis", "budgets", "recurring", "reports")
 SHARED_CATEGORY = "categories"
 
 EventType = Literal["status", "proposal", "token", "done", "error"]

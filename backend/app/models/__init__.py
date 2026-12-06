@@ -12,6 +12,7 @@ from app.models.enums import (
 from app.models.profile import Profile
 from app.models.proposal import Proposal
 from app.models.recurring import RecurringRule
+from app.models.report_summary import ReportSummary
 from app.models.transaction import Transaction
 
 __all__ = [
@@ -25,6 +26,7 @@ __all__ = [
     "ProposalStatus",
     "RecurringFrequency",
     "RecurringRule",
+    "ReportSummary",
     "Transaction",
     "TransactionSource",
     "TransactionType",

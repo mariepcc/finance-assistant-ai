@@ -115,6 +115,28 @@ def category_shares(
     return result
 
 
+async def budget_lines(
+    session: AsyncSession,
+    user_id: UUID,
+    start: date,
+    end: date,
+    colors: dict[UUID, str | None],
+) -> list[BudgetLine]:
+    return [
+        BudgetLine(
+            category_id=u.budget.category_id,
+            category=u.category_name,
+            color=colors.get(u.budget.category_id),
+            limit=u.budget.amount,
+            spent=u.spent,
+            remaining=u.budget.amount - u.spent,
+            used_pct=used_pct(u.spent, u.budget.amount),
+            status=budget_state(u.spent, u.budget.amount),
+        )
+        for u in await analytics.budget_usage(session, user_id, start, end)
+    ]
+
+
 async def build(session: AsyncSession, user_id: UUID, month: str | None, today: date) -> Dashboard:
     start = parse_month(month, today)
     end = month_end(start)
@@ -142,19 +164,7 @@ async def build(session: AsyncSession, user_id: UUID, month: str | None, today: 
         else None
     )
 
-    budgets = [
-        BudgetLine(
-            category_id=u.budget.category_id,
-            category=u.category_name,
-            color=colors.get(u.budget.category_id),
-            limit=u.budget.amount,
-            spent=u.spent,
-            remaining=u.budget.amount - u.spent,
-            used_pct=used_pct(u.spent, u.budget.amount),
-            status=budget_state(u.spent, u.budget.amount),
-        )
-        for u in await analytics.budget_usage(session, user_id, start, end)
-    ]
+    budgets = await budget_lines(session, user_id, start, end, colors)
 
     upcoming: list[UpcomingPayment] = []
     forecast = None

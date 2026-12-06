@@ -14,6 +14,7 @@ from app.api import (
     me,
     proposals,
     recurring,
+    reports,
     transactions,
     transcription,
 )
@@ -67,6 +68,7 @@ def create_app() -> FastAPI:
     app.include_router(recurring.router)
     app.include_router(dashboard.router)
     app.include_router(budgets.router)
+    app.include_router(reports.router)
     app.include_router(chat.router)
     app.include_router(transcription.router)
 

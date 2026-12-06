@@ -7,6 +7,7 @@ class ToolCategory(StrEnum):
     BUDGETS = "budgets"
     CATEGORIES = "categories"
     RECURRING = "recurring"
+    REPORTS = "reports"
 
 
 TOOL_CATEGORIES: dict[str, ToolCategory] = {
@@ -23,4 +24,6 @@ TOOL_CATEGORIES: dict[str, ToolCategory] = {
     "list_categories": ToolCategory.CATEGORIES,
     "list_recurring": ToolCategory.RECURRING,
     "propose_recurring": ToolCategory.RECURRING,
+    "generate_weekly_report": ToolCategory.REPORTS,
+    "generate_monthly_report": ToolCategory.REPORTS,
 }

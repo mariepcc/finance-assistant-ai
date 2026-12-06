@@ -23,6 +23,8 @@ TOOL_CATEGORIES = {
     "get_budget_status": "budgets",
     "propose_budget": "budgets",
     "list_recurring": "recurring",
+    "generate_weekly_report": "reports",
+    "generate_monthly_report": "reports",
     "propose_recurring": "recurring",
 }
 

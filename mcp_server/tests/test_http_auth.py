@@ -3,6 +3,7 @@ import uuid
 import httpx
 from fastmcp import Client
 
+from finance_tools.categories import TOOL_CATEGORIES
 from tests.conftest import MakeUser, make_token
 
 
@@ -30,6 +31,6 @@ async def test_valid_token_reaches_tools(server_url: str, make_user: MakeUser) -
         result = await client.call_tool(
             "get_summary", {"date_from": "2026-11-01", "date_to": "2026-11-30"}
         )
-    assert len(tools) == 13
+    assert len(tools) == len(TOOL_CATEGORIES)
     assert result.structured_content is not None
     assert result.structured_content["expense"] == "42.00"

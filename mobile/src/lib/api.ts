@@ -13,6 +13,10 @@ import type {
   RecurringInput,
   RecurringList,
   RecurringRule,
+  Report,
+  ReportList,
+  ReportSummary,
+  ReportType,
   Transaction,
   TransactionFilters,
   TransactionInput,
@@ -113,6 +117,10 @@ export const api = {
   updateRecurring: (id: string, input: Partial<RecurringInput> & { active?: boolean }) =>
     request<RecurringRule>(`/recurring/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
   deleteRecurring: (id: string) => request<void>(`/recurring/${id}`, { method: 'DELETE' }),
+  reports: (type: ReportType) => request<ReportList>(`/reports${query({ type })}`),
+  report: (type: ReportType, key: string) => request<Report>(`/reports/${type}/${key}`),
+  reportSummary: (type: ReportType, key: string) =>
+    request<ReportSummary>(`/reports/${type}/${key}/summary`),
   rejectProposal: (id: string) => request<unknown>(`/proposals/${id}/reject`, { method: 'POST' }),
   transcribe: (uri: string) => {
     const form = new FormData();

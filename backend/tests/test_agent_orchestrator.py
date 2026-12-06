@@ -256,3 +256,36 @@ async def test_analysis_worker_explains_anomaly_with_verified_numbers() -> None:
     assert done(events)["verified"] is True
     assert prompts.TOOL_STATUS["detect_anomalies"] in statuses(events)
     assert {"forecast_month_end", "detect_anomalies"} <= llm.step_tools[0]
+
+
+async def test_weekly_summary_goes_to_reports_worker() -> None:
+    report = {
+        "type": "week",
+        "label": "2–8 listopada",
+        "currency": "PLN",
+        "expense": "612.40",
+        "previous": {"expense": "540.00"},
+        "expense_change_pct": "13.4",
+    }
+    gateway = FakeGateway()
+    gateway.handlers["generate_weekly_report"] = lambda _: ToolOutcome(report, False)
+    llm = FakeLLM(
+        routes=routes(["reports"]),
+        steps={
+            "reports": [
+                tool_step(("generate_weekly_report", {})),
+                text_step("W tygodniu 2–8 listopada wydałaś 612,40 zł, o 13,4% więcej."),
+            ]
+        },
+    )
+    events = await collect(llm, gateway, message="Podsumuj mój ostatni tydzień")
+    assert done(events)["categories"] == ["reports"]
+    assert done(events)["verified"] is True
+    assert prompts.CATEGORY_STATUS["reports"] in statuses(events)
+    assert llm.step_tools[0] == {
+        "generate_weekly_report",
+        "generate_monthly_report",
+        "list_categories",
+        NEED_OTHER_TOOLS,
+    }
+    assert gateway.calls == [("generate_weekly_report", {})]

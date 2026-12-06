@@ -1,12 +1,26 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { type ComponentProps, type ReactNode, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { colors, radius, spacing } from '@/components/theme';
 import { Button, ErrorText } from '@/components/ui';
 import { useMe, useUpdateMe } from '@/hooks/queries';
+import {
+  disableReportNotifications,
+  enableReportNotifications,
+  reportNotificationsEnabled,
+} from '@/lib/reportNotifications';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -48,6 +62,62 @@ function Row({
       {value ? <Text style={styles.rowValue}>{value}</Text> : null}
       {onPress ? <Ionicons name="chevron-forward" size={16} color={colors.muted} /> : null}
     </Pressable>
+  );
+}
+
+function ReportNotificationsRow() {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    reportNotificationsEnabled()
+      .then((value) => active && setEnabled(value))
+      .catch(() => active && setEnabled(false));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const toggle = async (value: boolean) => {
+    setBusy(true);
+    try {
+      if (!value) {
+        await disableReportNotifications();
+        setEnabled(false);
+      } else if (await enableReportNotifications()) {
+        setEnabled(true);
+      } else {
+        Alert.alert(
+          'Brak zgody na powiadomienia',
+          'Włącz powiadomienia dla aplikacji w ustawieniach telefonu.',
+        );
+      }
+    } catch (e) {
+      console.warn('report notifications', e);
+      Alert.alert('Nie udało się zmienić powiadomień');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={[styles.row, styles.rowBorder]}>
+      <View style={styles.rowIcon}>
+        <Ionicons name="notifications-outline" size={18} color={colors.primary} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.rowLabel}>Powiadomienia o raportach</Text>
+        <Text style={styles.rowHint}>poniedziałek i 1. dzień miesiąca, 9:00</Text>
+      </View>
+      <Switch
+        accessibilityLabel="Powiadomienia o raportach"
+        value={!!enabled}
+        disabled={enabled === null || busy}
+        onValueChange={(value) => void toggle(value)}
+        trackColor={{ true: colors.primary }}
+      />
+    </View>
   );
 }
 
@@ -146,6 +216,12 @@ export default function ProfileScreen() {
         <Row icon="repeat" label="Stałe płatności" onPress={() => router.push('/recurring')} />
         <Row icon="pie-chart-outline" label="Budżety" onPress={() => router.push('/budgets')} />
         <Row
+          icon="document-text-outline"
+          label="Raporty"
+          onPress={() => router.push('/reports')}
+        />
+        <ReportNotificationsRow />
+        <Row
           icon="chatbubbles-outline"
           label="Asystent"
           onPress={() => router.push('/chat')}
@@ -228,4 +304,5 @@ const styles = StyleSheet.create({
   },
   rowLabel: { flex: 1, fontSize: 15, color: colors.text },
   rowValue: { fontSize: 15, color: colors.muted },
+  rowHint: { fontSize: 12, color: colors.muted, marginTop: 1 },
 });

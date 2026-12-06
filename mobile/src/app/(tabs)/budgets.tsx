@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { type ComponentProps, memo, useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 import {
   ActivityIndicator,
   type LayoutChangeEvent,
@@ -12,9 +12,9 @@ import {
   View,
 } from 'react-native';
 
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { BudgetRing } from '@/components/BudgetRing';
+import { GradientBackdrop } from '@/components/GradientBackdrop';
 import { colors, radius, spacing, status } from '@/components/theme';
 import { Button, Centered, ErrorText } from '@/components/ui';
 import { useBudgets, useBudgetSuggestions } from '@/hooks/queries';
@@ -51,29 +51,6 @@ function paceOf(item: BudgetItem, expected: number | null): Pace {
 const INK = colors.text;
 const INK_SOFT = '#5B6478';
 
-const Backdrop = memo(function Backdrop({ width, height }: { width: number; height: number }) {
-  if (width === 0 || height === 0) return null;
-  return (
-    <Svg style={styles.backdrop} width={width} height={height}>
-      <Defs>
-        <LinearGradient
-          id="soft"
-          x1="0"
-          y1="0"
-          x2={width}
-          y2={height}
-          gradientUnits="userSpaceOnUse"
-        >
-          <Stop offset="0" stopColor="#E6E9FF" />
-          <Stop offset="0.55" stopColor="#F1ECFF" />
-          <Stop offset="1" stopColor="#FFEFE6" />
-        </LinearGradient>
-      </Defs>
-      <Rect x={0} y={0} width={width} height={height} fill="url(#soft)" />
-    </Svg>
-  );
-});
-
 function Summary({ data }: { data: BudgetsOverview }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const limit = Number(data.total_limit);
@@ -102,7 +79,7 @@ function Summary({ data }: { data: BudgetsOverview }) {
 
   return (
     <View style={styles.summary} onLayout={onLayout}>
-      <Backdrop width={size.width} height={size.height} />
+      <GradientBackdrop width={size.width} height={size.height} />
       <Text style={styles.summaryLabel}>
         {monthTitle(data.month)} · {data.items.length}{' '}
         {data.items.length === 1 ? 'budżet' : data.items.length < 5 ? 'budżety' : 'budżetów'}
@@ -393,7 +370,6 @@ const styles = StyleSheet.create({
   },
   within: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
   over: { height: 6, borderRadius: 3, backgroundColor: status.exceeded, marginLeft: 2 },
-  backdrop: { position: 'absolute', top: 0, left: 0 },
   limitMark: {
     position: 'absolute',
     width: 3,

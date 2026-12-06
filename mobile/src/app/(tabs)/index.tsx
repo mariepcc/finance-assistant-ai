@@ -16,6 +16,7 @@ import { BalanceCard } from '@/components/dashboard/BalanceCard';
 import { BudgetRings } from '@/components/dashboard/BudgetRings';
 import { Card } from '@/components/dashboard/Card';
 import { CategoryDonut } from '@/components/dashboard/CategoryDonut';
+import { ReportLink } from '@/components/dashboard/ReportLink';
 import { SpendingPaceChart } from '@/components/dashboard/SpendingPaceChart';
 import { UpcomingPayments } from '@/components/dashboard/UpcomingPayments';
 import { colors, spacing } from '@/components/theme';
@@ -101,6 +102,7 @@ export default function DashboardScreen() {
         ) : (
           <View style={[styles.sections, dashboard.isPlaceholderData && { opacity: 0.5 }]}>
             <BalanceCard data={data} />
+            {month === current ? <ReportLink /> : null}
 
             {data.transaction_count === 0 ? (
               <Card>

@@ -30,6 +30,12 @@
           "microphonePermission": "Mikrofon jest potrzebny, żeby dyktować wiadomości do asystenta.",
           "enableBackgroundRecording": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
       ]
     ],
     "scheme": "financeassistant",

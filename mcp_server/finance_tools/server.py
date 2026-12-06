@@ -10,7 +10,7 @@ from starlette.responses import JSONResponse
 
 from finance_tools.auth import build_verifier
 from finance_tools.categories import TOOL_CATEGORIES
-from finance_tools.tools import analysis, budgets, categories, recurring, transactions
+from finance_tools.tools import analysis, budgets, categories, recurring, reports, transactions
 
 INSTRUCTIONS = (
     "Narzędzia finansowe jednego użytkownika (tożsamość z tokena). "
@@ -96,6 +96,19 @@ TOOLS: list[ToolSpec] = [
         "Przygotowuje nową stałą płatność (miesięczną lub roczną), którą aplikacja będzie sama "
         "zapisywać w dniu płatności. NIE zapisuje: użytkownik potwierdza propozycję w aplikacji.",
         read_only=False,
+    ),
+    ToolSpec(
+        reports.generate_weekly_report,
+        "Raport tygodniowy (pon–nd): przychody, wydatki, saldo, stopa oszczędności, zmiana "
+        "względem poprzedniego tygodnia, wydatki dzień po dniu, kategorie z porównaniem, "
+        "3 największe wydatki, największy wzrost i spadek kategorii, nietypowe wydatki "
+        "i suma stałych płatności. Domyślnie ostatni zakończony tydzień.",
+    ),
+    ToolSpec(
+        reports.generate_monthly_report,
+        "Raport miesięczny: to samo co tygodniowy względem poprzedniego miesiąca, a do tego "
+        "trend 6 miesięcy, nietypowe kategorie i stan budżetów na koniec miesiąca. "
+        "Domyślnie ostatni zakończony miesiąc.",
     ),
 ]
 

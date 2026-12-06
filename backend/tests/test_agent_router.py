@@ -12,7 +12,7 @@ def test_normalize_dedupes_limits_and_excludes() -> None:
         "analysis",
         "budgets",
     ]
-    assert normalize(["chat", "reports"]) == []
+    assert normalize(["chat", "goals"]) == []
     assert normalize(["analysis", "budgets"], exclude=["analysis"]) == ["budgets"]
 
 
