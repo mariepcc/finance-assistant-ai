@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import { colors, radius, spacing } from '@/components/theme';
-import { Button, Centered, Chip, ErrorText } from '@/components/ui';
+import { Button, Chip, ErrorText } from '@/components/ui';
 import { useReports } from '@/hooks/queries';
 import { formatMoney, formatPct } from '@/lib/format';
 import type { ReportPeriod, ReportType } from '@/lib/types';
@@ -86,62 +86,55 @@ export default function ReportsScreen() {
   const reports = useReports(type);
   const items = reports.data?.type === type ? reports.data.items : [];
 
+  const toggle = (
+    <View style={styles.toggle}>
+      <Chip label="Miesiące" selected={type === 'month'} onPress={() => setType('month')} />
+      <Chip label="Tygodnie" selected={type === 'week'} onPress={() => setType('week')} />
+    </View>
+  );
+
+  const empty = reports.isPending ? (
+    <ActivityIndicator style={{ marginTop: spacing.lg }} />
+  ) : reports.isError ? (
+    <View style={styles.error}>
+      <ErrorText>{reports.error.message}</ErrorText>
+      <Button title="Spróbuj ponownie" variant="secondary" onPress={() => void reports.refetch()} />
+    </View>
+  ) : (
+    <Text style={styles.empty}>Raporty pojawią się po dodaniu pierwszych transakcji.</Text>
+  );
+
   return (
-    <View style={{ flex: 1 }}>
-      <View style={styles.toggle}>
-        <Chip label="Miesiące" selected={type === 'month'} onPress={() => setType('month')} />
-        <Chip label="Tygodnie" selected={type === 'week'} onPress={() => setType('week')} />
-      </View>
-      {reports.isPending ? (
-        <Centered>
-          <ActivityIndicator />
-        </Centered>
-      ) : reports.isError ? (
-        <Centered>
-          <ErrorText>{reports.error.message}</ErrorText>
-          <Button
-            title="Spróbuj ponownie"
-            variant="secondary"
-            onPress={() => void reports.refetch()}
-          />
-        </Centered>
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => item.key}
-          contentContainerStyle={styles.list}
-          refreshControl={
-            <RefreshControl
-              refreshing={reports.isRefetching}
-              onRefresh={() => void reports.refetch()}
-            />
+    <FlatList
+      data={items}
+      keyExtractor={(item) => item.key}
+      contentContainerStyle={styles.list}
+      contentInsetAdjustmentBehavior="automatic"
+      ListHeaderComponent={toggle}
+      ListEmptyComponent={empty}
+      refreshControl={
+        <RefreshControl
+          refreshing={reports.isRefetching}
+          onRefresh={() => void reports.refetch()}
+        />
+      }
+      renderItem={({ item, index }) => (
+        <PeriodCard
+          item={item}
+          type={type}
+          currency={reports.data?.currency ?? 'PLN'}
+          previousLabel={
+            items[index + 1]?.label ?? (type === 'week' ? 'poprz. tydzień' : 'poprz. miesiąc')
           }
-          ListEmptyComponent={
-            <Text style={styles.empty}>Raporty pojawią się po dodaniu pierwszych transakcji.</Text>
-          }
-          renderItem={({ item, index }) => (
-            <PeriodCard
-              item={item}
-              type={type}
-              currency={reports.data?.currency ?? 'PLN'}
-              previousLabel={
-                items[index + 1]?.label ?? (type === 'week' ? 'poprz. tydzień' : 'poprz. miesiąc')
-              }
-            />
-          )}
         />
       )}
-    </View>
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  toggle: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-  },
+  toggle: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xs },
+  error: { gap: spacing.sm, marginTop: spacing.lg },
   list: { padding: spacing.md, gap: spacing.sm },
   card: {
     flexDirection: 'row',
