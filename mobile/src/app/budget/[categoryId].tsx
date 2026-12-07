@@ -1,15 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert } from 'react-native';
 
 import { BudgetForm } from '@/components/BudgetForm';
-import { spacing } from '@/components/theme';
-import { Button, Centered, ErrorText } from '@/components/ui';
-import {
-  useBudgets,
-  useBudgetSuggestions,
-  useDeleteBudget,
-  useSaveBudget,
-} from '@/hooks/queries';
+import { Centered, ErrorText } from '@/components/ui';
+import { useBudgets, useBudgetSuggestions, useDeleteBudget, useSaveBudget } from '@/hooks/queries';
 import { monthKey } from '@/lib/format';
 
 export default function BudgetDetailsScreen() {
@@ -49,27 +43,18 @@ export default function BudgetDetailsScreen() {
   }
 
   return (
-    <View style={{ flex: 1 }}>
-      <BudgetForm
-        categories={suggestions.data ?? []}
-        initialCategoryId={categoryId}
-        initialAmount={item.limit}
-        currency={budgets.data?.currency ?? 'PLN'}
-        submitLabel="Zapisz zmiany"
-        submitting={save.isPending}
-        serverError={save.error?.message ?? remove.error?.message}
-        onSubmit={(input) => save.mutate(input, { onSuccess: () => router.back() })}
-      />
-      <View style={styles.footer}>
-        <Button
-          title="Usuń budżet"
-          variant="danger"
-          loading={remove.isPending}
-          onPress={confirmDelete}
-        />
-      </View>
-    </View>
+    <BudgetForm
+      categories={suggestions.data ?? []}
+      initialCategoryId={categoryId}
+      initialAmount={item.limit}
+      current={item}
+      currency={budgets.data?.currency ?? 'PLN'}
+      submitLabel="Zapisz zmiany"
+      submitting={save.isPending}
+      serverError={save.error?.message ?? remove.error?.message}
+      onSubmit={(input) => save.mutate(input, { onSuccess: () => router.back() })}
+      onDelete={confirmDelete}
+      deleting={remove.isPending}
+    />
   );
 }
-
-const styles = StyleSheet.create({ footer: { padding: spacing.md } });
