@@ -8,7 +8,8 @@ import type { RecurringInput, TransactionType } from '@/lib/types';
 import { CategoryPicker } from './CategoryPicker';
 import { type Schedule, ScheduleFields } from './ScheduleFields';
 import { colors, spacing } from './theme';
-import { Button, Chip, ErrorText, Field } from './ui';
+import { GradientButton } from './GradientButton';
+import { Chip, ErrorText, Field } from './ui';
 
 interface Props {
   initial?: RecurringInput;
@@ -102,6 +103,7 @@ export function RecurringForm({ initial, submitLabel, submitting, serverError, o
 
       <Text style={styles.label}>Kategoria</Text>
       <CategoryPicker
+        layout="carousel"
         kind={type}
         value={categoryId}
         onChange={(picked) => setCategoryId(picked.id)}
@@ -121,7 +123,7 @@ export function RecurringForm({ initial, submitLabel, submitting, serverError, o
       </Text>
 
       <ErrorText>{serverError}</ErrorText>
-      <Button title={submitLabel} onPress={submit} loading={submitting} />
+      <GradientButton title={submitLabel} icon="checkmark" onPress={submit} loading={submitting} />
     </ScrollView>
   );
 }
