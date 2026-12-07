@@ -31,9 +31,11 @@ function paceOf(b: DashboardBudget, expected: number | null): Pace {
   return Number(b.used_pct) > expected + AHEAD_MARGIN ? 'ahead' : 'ok';
 }
 
-export function BudgetRings({ data }: { data: Dashboard }) {
-  const { budgets, currency } = data;
-  if (budgets.length === 0) {
+const RISK: Record<Pace, number> = { exceeded: 0, near: 1, ahead: 1, ok: 2 };
+
+export function BudgetRings({ data, limit }: { data: Dashboard; limit?: number }) {
+  const { currency } = data;
+  if (data.budgets.length === 0) {
     return (
       <Text style={styles.empty}>
         Nie masz jeszcze budżetów. Napisz na czacie np. „ustaw budżet na jedzenie 1200 zł”.
@@ -42,6 +44,13 @@ export function BudgetRings({ data }: { data: Dashboard }) {
   }
   const expected = data.is_current ? (data.days_elapsed / data.days_in_month) * 100 : null;
   const daysLeft = data.days_in_month - data.days_elapsed + 1;
+  const budgets = [...data.budgets]
+    .sort(
+      (a, b) =>
+        RISK[paceOf(a, expected)] - RISK[paceOf(b, expected)] ||
+        Number(b.used_pct) - Number(a.used_pct),
+    )
+    .slice(0, limit ?? data.budgets.length);
 
   return (
     <View style={{ gap: spacing.md }}>

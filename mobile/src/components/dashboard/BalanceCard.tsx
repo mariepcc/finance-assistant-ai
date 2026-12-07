@@ -1,122 +1,181 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { formatMoney, formatPct, MONTHS } from '@/lib/format';
+import { formatMoney, formatPct, MONTHS_SHORT } from '@/lib/format';
 import type { Dashboard } from '@/lib/types';
 
 import { colors, radius, spacing } from '../theme';
 
-const IN_MONTH = [
-  'styczniu',
-  'lutym',
-  'marcu',
-  'kwietniu',
-  'maju',
-  'czerwcu',
-  'lipcu',
-  'sierpniu',
-  'wrześniu',
-  'październiku',
-  'listopadzie',
-  'grudniu',
-];
-
-function comparison(d: Dashboard): { text: string; up: boolean } | null {
-  if (d.expense_change_pct === null) return null;
-  const [, m] = d.previous_month.split('-').map(Number) as [number, number];
-  const pct = Number(d.expense_change_pct);
-  const when = d.is_current
-    ? `w dniach 1–${d.days_elapsed} ${MONTHS[m - 1] ?? ''}`
-    : `w ${IN_MONTH[m - 1] ?? ''}`;
-  if (pct === 0) return { text: `tyle samo co ${when}`, up: false };
-  const word = pct > 0 ? 'więcej' : 'mniej';
-  return { text: `o ${formatPct(Math.abs(pct).toFixed(1))} ${word} niż ${when}`, up: pct > 0 };
+function Backdrop({ width, height }: { width: number; height: number }) {
+  if (width === 0 || height === 0) return null;
+  return (
+    <Svg style={StyleSheet.absoluteFill} width={width} height={height}>
+      <Defs>
+        <LinearGradient
+          id="hero"
+          x1="0"
+          y1="0"
+          x2={width}
+          y2={height}
+          gradientUnits="userSpaceOnUse"
+        >
+          <Stop offset="0" stopColor="#4338CA" />
+          <Stop offset="0.6" stopColor="#5B4BEA" />
+          <Stop offset="1" stopColor="#8B5CF6" />
+        </LinearGradient>
+      </Defs>
+      <Rect x={0} y={0} width={width} height={height} fill="url(#hero)" />
+      <Circle cx={width - 30} cy={-10} r={90} fill="#FFFFFF" opacity={0.07} />
+      <Circle cx={width - 4} cy={height * 0.55} r={52} fill="#FFFFFF" opacity={0.06} />
+      <Circle cx={-30} cy={height + 10} r={80} fill="#FFFFFF" opacity={0.05} />
+    </Svg>
+  );
 }
 
 export function BalanceCard({ data }: { data: Dashboard }) {
-  const change = comparison(data);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (width !== size.width || height !== size.height) setSize({ width, height });
+  };
+
+  const money = (v: string) => formatMoney(v, data.currency);
   const negative = Number(data.balance) < 0;
+  const pct = data.expense_change_pct !== null ? Number(data.expense_change_pct) : null;
+  const previousMonth = MONTHS_SHORT[(Number(data.previous_month.split('-')[1]) || 1) - 1];
+  const progress = data.days_elapsed / data.days_in_month;
+
   return (
-    <View style={styles.card}>
-      <Text style={styles.label}>Saldo miesiąca</Text>
+    <View style={styles.card} onLayout={onLayout}>
+      <Backdrop width={size.width} height={size.height} />
+      <View style={styles.top}>
+        <Text style={styles.label}>Saldo miesiąca</Text>
+        {pct !== null ? (
+          <View
+            style={styles.badge}
+            accessibilityLabel={`Wydatki ${pct > 0 ? 'wyższe' : 'niższe'} o ${formatPct(
+              Math.abs(pct).toFixed(1),
+            )} niż w tym samym momencie poprzedniego miesiąca`}
+          >
+            <Ionicons
+              name={pct > 0 ? 'trending-up' : 'trending-down'}
+              size={14}
+              color={colors.primaryText}
+            />
+            <Text style={styles.badgeText}>
+              {formatPct(Math.abs(pct).toFixed(1))} vs {previousMonth}
+            </Text>
+          </View>
+        ) : null}
+      </View>
       <Text
         style={styles.balance}
         adjustsFontSizeToFit
         numberOfLines={1}
-        accessibilityLabel={`Saldo miesiąca ${formatMoney(data.balance, data.currency)}`}
+        accessibilityLabel={`Saldo miesiąca ${money(data.balance)}`}
       >
         {negative ? '−' : ''}
-        {formatMoney(String(Math.abs(Number(data.balance))), data.currency)}
+        {money(String(Math.abs(Number(data.balance))))}
       </Text>
-      <View style={styles.tiles}>
-        <View style={styles.tile}>
-          <View style={styles.tileHead}>
-            <Ionicons name="arrow-down-circle" size={16} color={colors.income} />
-            <Text style={styles.tileLabel}>Przychody</Text>
+
+      <View style={styles.flows}>
+        <View style={styles.flow}>
+          <View style={[styles.flowIcon, { backgroundColor: '#DCFCE7' }]}>
+            <Ionicons name="arrow-down" size={14} color={colors.income} />
           </View>
-          <Text style={styles.tileValue}>{formatMoney(data.income, data.currency)}</Text>
+          <View>
+            <Text style={styles.flowLabel}>Przychody</Text>
+            <Text style={styles.flowValue}>{money(data.income)}</Text>
+          </View>
         </View>
-        <View style={styles.tile}>
-          <View style={styles.tileHead}>
-            <Ionicons name="arrow-up-circle" size={16} color={colors.expense} />
-            <Text style={styles.tileLabel}>Wydatki</Text>
+        <View style={styles.divider} />
+        <View style={styles.flow}>
+          <View style={[styles.flowIcon, { backgroundColor: '#FEE2E2' }]}>
+            <Ionicons name="arrow-up" size={14} color={colors.expense} />
           </View>
-          <Text style={styles.tileValue}>{formatMoney(data.expense, data.currency)}</Text>
+          <View>
+            <Text style={styles.flowLabel}>Wydatki</Text>
+            <Text style={styles.flowValue}>{money(data.expense)}</Text>
+          </View>
         </View>
       </View>
-      {change ? (
-        <View style={styles.change}>
-          <Ionicons
-            name={change.up ? 'trending-up' : 'trending-down'}
-            size={16}
-            color={colors.primaryText}
-          />
-          <Text style={styles.changeText}>Wydatki: {change.text}</Text>
+
+      <View
+        style={styles.progress}
+        accessible
+        accessibilityLabel={`${data.days_elapsed}. dzień z ${data.days_in_month}`}
+      >
+        <View style={styles.track}>
+          <View style={[styles.fill, { width: `${progress * 100}%` }]} />
         </View>
-      ) : null}
+        <Text style={styles.progressText}>
+          {data.days_elapsed}/{data.days_in_month} dni
+        </Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
+    borderRadius: 20,
     padding: spacing.lg,
-    gap: spacing.sm,
+    gap: spacing.md,
+    overflow: 'hidden',
+    backgroundColor: colors.primary,
   },
-  label: { fontSize: 14, fontWeight: '600', color: '#C7D2FE' },
-  balance: {
-    fontSize: 40,
-    fontWeight: '800',
-    color: colors.primaryText,
-    fontVariant: ['tabular-nums'],
-  },
-  tiles: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
-  tile: {
-    flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderRadius: radius.sm,
-    padding: 12,
-    gap: spacing.xs,
-  },
-  tileHead: {
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  label: { fontSize: 14, fontWeight: '600', color: '#DDD6FE' },
+  badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.card,
-    alignSelf: 'flex-start',
+    gap: 4,
+    backgroundColor: 'rgba(255,255,255,0.16)',
     borderRadius: radius.pill,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
-  tileLabel: { fontSize: 12, fontWeight: '600', color: colors.text },
-  tileValue: {
-    fontSize: 17,
-    fontWeight: '700',
+  badgeText: { fontSize: 12, fontWeight: '700', color: colors.primaryText },
+  balance: {
+    fontSize: 42,
+    fontWeight: '800',
     color: colors.primaryText,
-    fontVariant: ['tabular-nums'],
+    letterSpacing: -1,
+    marginTop: -spacing.sm,
   },
-  change: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
-  changeText: { fontSize: 13, color: colors.primaryText },
+  flows: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderRadius: 14,
+    padding: 12,
+  },
+  flow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  flowIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  flowLabel: { fontSize: 12, color: '#DDD6FE' },
+  flowValue: { fontSize: 16, fontWeight: '700', color: colors.primaryText },
+  divider: {
+    width: 1,
+    alignSelf: 'stretch',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    marginHorizontal: 12,
+  },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  track: {
+    flex: 1,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    overflow: 'hidden',
+  },
+  fill: { height: 4, borderRadius: 2, backgroundColor: colors.primaryText },
+  progressText: { fontSize: 12, fontWeight: '600', color: '#DDD6FE' },
 });

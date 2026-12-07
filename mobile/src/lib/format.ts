@@ -49,6 +49,20 @@ export function formatMoney(amount: string, currency: string, type?: Transaction
   return `${sign}${fmt.format(Number(amount))}`;
 }
 
+export function daysUntil(iso: string): number {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((new Date(y, m - 1, d).getTime() - start.getTime()) / 86_400_000);
+}
+
+export function inDays(iso: string): string {
+  const days = daysUntil(iso);
+  if (days <= 0) return 'dziś';
+  if (days === 1) return 'jutro';
+  return `za ${days} dni`;
+}
+
 export function formatDayHeader(iso: string): string {
   if (iso === today()) return 'Dziś';
   if (iso === daysAgo(1)) return 'Wczoraj';

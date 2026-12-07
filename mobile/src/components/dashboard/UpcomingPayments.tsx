@@ -1,19 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { formatMoney, shortDate } from '@/lib/format';
+import { formatMoney, inDays, shortDate } from '@/lib/format';
 import type { UpcomingPayment } from '@/lib/types';
 
 import { colors, radius, spacing } from '../theme';
-
-function inDays(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const days = Math.round((new Date(y, m - 1, d).getTime() - today.getTime()) / 86_400_000);
-  if (days <= 1) return 'jutro';
-  return `za ${days} dni`;
-}
 
 export function UpcomingPayments({ payments }: { payments: UpcomingPayment[] }) {
   return (

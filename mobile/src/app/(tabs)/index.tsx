@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -11,25 +11,29 @@ import {
   View,
 } from 'react-native';
 
-import { AskAssistant } from '@/components/dashboard/AskAssistant';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Attention } from '@/components/dashboard/Attention';
 import { BalanceCard } from '@/components/dashboard/BalanceCard';
 import { BudgetRings } from '@/components/dashboard/BudgetRings';
 import { Card } from '@/components/dashboard/Card';
 import { CategoryDonut } from '@/components/dashboard/CategoryDonut';
-import { ReportLink } from '@/components/dashboard/ReportLink';
 import { SpendingPaceChart } from '@/components/dashboard/SpendingPaceChart';
 import { UpcomingPayments } from '@/components/dashboard/UpcomingPayments';
 import { colors, spacing } from '@/components/theme';
 import { TransactionRow } from '@/components/TransactionRow';
 import { Button, Centered, ErrorText } from '@/components/ui';
-import { useCategories, useDashboard, useTransactions } from '@/hooks/queries';
-import { monthKey, monthRange, monthTitle, shiftMonth } from '@/lib/format';
+import { useCategories, useDashboard, useMe, useTransactions } from '@/hooks/queries';
+import { monthKey, monthRange, monthTitle } from '@/lib/format';
 
 const NO_FILTERS = {};
+const BUDGETS_SHOWN = 4;
+const RECENT_SHOWN = 5;
 
 export default function DashboardScreen() {
-  const current = monthKey();
-  const [month, setMonth] = useState(current);
+  const month = monthKey();
+  const insets = useSafeAreaInsets();
+  const name = useMe().data?.display_name?.trim().split(/\s+/)[0];
   const dashboard = useDashboard(month);
   const recent = useTransactions(NO_FILTERS);
   const categories = useCategories();
@@ -37,11 +41,7 @@ export default function DashboardScreen() {
     () => new Map((categories.data ?? []).map((c) => [c.id, c])),
     [categories.data],
   );
-  const range = useMemo(() => {
-    const [y, m] = month.split('-').map(Number) as [number, number];
-    const now = new Date();
-    return monthRange((y - now.getFullYear()) * 12 + (m - 1 - now.getMonth()));
-  }, [month]);
+  const range = monthRange(0);
   const recentItems = (recent.data?.pages[0]?.items ?? []).filter(
     (t) => t.occurred_on >= range.from && t.occurred_on <= range.to,
   );
@@ -56,8 +56,7 @@ export default function DashboardScreen() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView
-        contentContainerStyle={styles.container}
-        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.md }]}
         refreshControl={
           <RefreshControl
             refreshing={dashboard.isRefetching && !dashboard.isPlaceholderData}
@@ -65,28 +64,21 @@ export default function DashboardScreen() {
           />
         }
       >
-        <View style={styles.monthBar}>
+        <View style={styles.header}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.greeting} numberOfLines={1}>
+              {name ? `Cześć, ${name}` : 'Cześć!'}
+            </Text>
+            <Text style={styles.month}>{monthTitle(month)}</Text>
+          </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Poprzedni miesiąc"
-            hitSlop={10}
-            onPress={() => setMonth(shiftMonth(month, -1))}
+            accessibilityLabel="Raporty z poprzednich okresów"
+            hitSlop={8}
+            onPress={() => router.push('/reports')}
+            style={({ pressed }) => [styles.reportsButton, pressed && { opacity: 0.6 }]}
           >
-            <Ionicons name="chevron-back" size={22} color={colors.primary} />
-          </Pressable>
-          <Text style={styles.month}>{monthTitle(month)}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Następny miesiąc"
-            hitSlop={10}
-            disabled={month >= current}
-            onPress={() => setMonth(shiftMonth(month, 1))}
-          >
-            <Ionicons
-              name="chevron-forward"
-              size={22}
-              color={month >= current ? colors.border : colors.primary}
-            />
+            <Ionicons name="document-text-outline" size={20} color={colors.primary} />
           </Pressable>
         </View>
 
@@ -102,7 +94,7 @@ export default function DashboardScreen() {
         ) : (
           <View style={[styles.sections, dashboard.isPlaceholderData && { opacity: 0.5 }]}>
             <BalanceCard data={data} />
-            {month === current ? <ReportLink /> : null}
+            <Attention data={data} />
 
             {data.transaction_count === 0 ? (
               <Card>
@@ -129,10 +121,10 @@ export default function DashboardScreen() {
 
             <Card
               title="Budżety"
-              action={data.budgets.length > 0 ? 'Szczegóły' : undefined}
+              action={data.budgets.length > 0 ? 'Wszystkie' : undefined}
               onAction={() => router.push('/budgets')}
             >
-              <BudgetRings data={data} />
+              <BudgetRings data={data} limit={BUDGETS_SHOWN} />
             </Card>
 
             {data.upcoming.length > 0 ? (
@@ -152,14 +144,13 @@ export default function DashboardScreen() {
                 onAction={() => router.push('/transactions')}
               >
                 <View style={styles.recent}>
-                  {recentItems.slice(0, 5).map((tx) => (
+                  {recentItems.slice(0, RECENT_SHOWN).map((tx) => (
                     <TransactionRow key={tx.id} tx={tx} byId={byId} />
                   ))}
                 </View>
               </Card>
             ) : null}
 
-            {data.is_current ? <AskAssistant /> : null}
           </View>
         )}
       </ScrollView>
@@ -178,13 +169,24 @@ export default function DashboardScreen() {
 
 const styles = StyleSheet.create({
   container: { padding: spacing.md, paddingBottom: 104, gap: spacing.md },
-  monthBar: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.md,
     paddingHorizontal: spacing.xs,
   },
-  month: { fontSize: 18, fontWeight: '700', color: colors.text },
+  greeting: { fontSize: 26, fontWeight: '800', color: colors.text, letterSpacing: -0.5 },
+  month: { fontSize: 14, color: colors.muted, marginTop: 2 },
+  reportsButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sections: { gap: spacing.md },
   recent: { marginHorizontal: -spacing.md, marginBottom: -spacing.md, overflow: 'hidden' },
   emptyTitle: { fontSize: 16, fontWeight: '600', color: colors.text },

@@ -147,6 +147,7 @@ export interface Dashboard {
   budgets: DashboardBudget[];
   upcoming: UpcomingPayment[];
   forecast: { low: string; typical: string; high: string } | null;
+  unusual: UnusualExpense[];
 }
 
 export interface BudgetItem {

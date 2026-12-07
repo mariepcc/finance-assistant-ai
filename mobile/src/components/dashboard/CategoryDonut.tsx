@@ -25,6 +25,7 @@ const SIZE = 232;
 const STROKE = 30;
 const POP = 7;
 const GAP_PX = 2.5;
+const LEGEND_TOP = 5;
 const SHADES = [0, 0.3, 0.5, 0.65, 0.75, 0.82];
 
 interface Slice {
@@ -61,6 +62,7 @@ export function CategoryDonut({
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [drill, setDrill] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   const parent = drill ? categories.find((c) => c.category_id === drill) : undefined;
 
@@ -87,6 +89,18 @@ export function CategoryDonut({
         hasChildren: c.subcategories.length > 0,
       }));
   }, [categories, parent]);
+
+  const topKeys = new Set(
+    [...slices]
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, LEGEND_TOP)
+      .map((s) => s.key),
+  );
+  const collapsible = !parent && slices.length > LEGEND_TOP;
+  const legendSlices =
+    collapsible && !showAll
+      ? slices.filter((s) => topKeys.has(s.key) || s.key === selected)
+      : slices;
 
   if (slices.length === 0) {
     return <Text style={styles.empty}>Brak wydatków w tym miesiącu.</Text>;
@@ -181,7 +195,7 @@ export function CategoryDonut({
       </View>
 
       <View style={styles.legend}>
-        {slices.map((s) => {
+        {legendSlices.map((s) => {
           const isActive = s.key === selected;
           return (
             <Pressable
@@ -210,6 +224,13 @@ export function CategoryDonut({
           );
         })}
       </View>
+      {collapsible ? (
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setShowAll((v) => !v)}>
+          <Text style={styles.more}>
+            {showAll ? 'Pokaż mniej' : `Pokaż wszystkie kategorie (${slices.length})`}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -242,6 +263,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   legendActive: { backgroundColor: '#EEF2FF' },
+  more: { fontSize: 14, fontWeight: '600', color: colors.primary, marginTop: spacing.sm },
   dot: { width: 12, height: 12, borderRadius: 6 },
   legendName: { fontSize: 14, color: colors.text, fontWeight: '500' },
   legendValue: { fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },

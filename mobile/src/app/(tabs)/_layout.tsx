@@ -21,7 +21,10 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Pulpit', tabBarIcon: icon('home') }} />
+      <Tabs.Screen
+        name="index"
+        options={{ title: 'Pulpit', headerShown: false, tabBarIcon: icon('home') }}
+      />
       <Tabs.Screen name="chat" options={{ title: 'Czat', tabBarIcon: icon('chatbubbles') }} />
       <Tabs.Screen
         name="transactions"
