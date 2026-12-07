@@ -51,6 +51,15 @@ class ForecastRange(BaseModel):
     high: Decimal
 
 
+class UnusualExpense(BaseModel):
+    occurred_on: date
+    amount: Decimal
+    category: str
+    note: str | None
+    median_amount: Decimal
+    times_median: Decimal
+
+
 class Dashboard(BaseModel):
     month: str
     date_from: date
@@ -73,3 +82,4 @@ class Dashboard(BaseModel):
     budgets: list[BudgetLine]
     upcoming: list[UpcomingPayment]
     forecast: ForecastRange | None
+    unusual: list[UnusualExpense]

@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from app.schemas.dashboard import BudgetLine
+from app.schemas.dashboard import BudgetLine, UnusualExpense
 
 ReportType = Literal["week", "month"]
 
@@ -58,15 +58,6 @@ class TopExpense(BaseModel):
     category: str
     subcategory: str | None
     note: str | None
-
-
-class UnusualExpense(BaseModel):
-    occurred_on: date
-    amount: Decimal
-    category: str
-    note: str | None
-    median_amount: Decimal
-    times_median: Decimal
 
 
 class UnusualCategory(BaseModel):

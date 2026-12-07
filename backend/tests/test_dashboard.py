@@ -123,3 +123,30 @@ async def test_isolation_and_validation(client: AsyncClient, make_user: MakeUser
     for bad in ("2026-13", "26-11", key(future)):
         r = await client.get(f"/dashboard?month={bad}", headers=headers)
         assert r.status_code == 422, bad
+
+
+async def test_current_month_lists_unusual_expenses(
+    client: AsyncClient, make_user: MakeUser
+) -> None:
+    _, headers, cats = await make_user()
+    for i in range(5):
+        await add(client, headers, cats["Restauracje"], "50.00", LAST_MONTH + timedelta(days=i))
+    r = await client.post(
+        "/transactions",
+        json={
+            "type": "expense",
+            "amount": "300.00",
+            "category_id": cats["Restauracje"],
+            "occurred_on": TODAY.isoformat(),
+            "note": "urodziny",
+        },
+        headers=headers,
+    )
+    assert r.status_code == 201, r.text
+
+    current = (await client.get("/dashboard", headers=headers)).json()
+    assert [
+        (u["amount"], u["category"], u["note"], u["median_amount"]) for u in current["unusual"]
+    ] == [("300.00", "Restauracje", "urodziny", "50.00")]
+    past = (await client.get(f"/dashboard?month={key(LAST_MONTH)}", headers=headers)).json()
+    assert past["unusual"] == []

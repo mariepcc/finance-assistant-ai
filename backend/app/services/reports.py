@@ -12,6 +12,7 @@ from app.models import TransactionType
 from app.repositories import analytics
 from app.repositories import categories as categories_repo
 from app.repositories import profiles as profiles_repo
+from app.schemas.dashboard import UnusualExpense
 from app.schemas.report import (
     BudgetSummary,
     CategoryChange,
@@ -24,7 +25,6 @@ from app.schemas.report import (
     TopExpense,
     TrendPoint,
     UnusualCategory,
-    UnusualExpense,
 )
 from app.services import insights
 from app.services.dashboard import budget_lines, month_end, parse_month, previous_month

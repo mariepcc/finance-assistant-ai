@@ -19,6 +19,7 @@ from app.schemas.dashboard import (
     Dashboard,
     ForecastRange,
     SubcategoryShare,
+    UnusualExpense,
     UpcomingPayment,
 )
 from app.services import insights
@@ -167,8 +168,21 @@ async def build(session: AsyncSession, user_id: UUID, month: str | None, today: 
     budgets = await budget_lines(session, user_id, start, end, colors)
 
     upcoming: list[UpcomingPayment] = []
+    unusual: list[UnusualExpense] = []
     forecast = None
     if is_current:
+        anomalies = await insights.detect_anomalies(session, user_id, start, end, today)
+        unusual = [
+            UnusualExpense(
+                occurred_on=a.occurred_on,
+                amount=a.amount,
+                category=a.subcategory or a.category,
+                note=a.note,
+                median_amount=a.median,
+                times_median=a.ratio,
+            )
+            for a in anomalies.transactions
+        ]
         rules = await session.scalars(
             select(RecurringRule)
             .where(
@@ -219,4 +233,5 @@ async def build(session: AsyncSession, user_id: UUID, month: str | None, today: 
         budgets=budgets,
         upcoming=upcoming,
         forecast=forecast,
+        unusual=unusual,
     )
