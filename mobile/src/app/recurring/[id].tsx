@@ -1,9 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert } from 'react-native';
 
 import { RecurringForm } from '@/components/RecurringForm';
-import { spacing } from '@/components/theme';
-import { Button, Centered, ErrorText } from '@/components/ui';
+import { Centered, ErrorText } from '@/components/ui';
 import { useDeleteRecurring, useRecurring, useUpdateRecurring } from '@/hooks/queries';
 
 export default function RecurringDetailsScreen() {
@@ -43,26 +42,16 @@ export default function RecurringDetailsScreen() {
   }
 
   return (
-    <View style={{ flex: 1 }}>
-      <RecurringForm
-        initial={rule.data}
-        submitLabel="Zapisz zmiany"
-        submitting={update.isPending}
-        serverError={update.error?.message ?? remove.error?.message}
-        onSubmit={({ type: _type, ...input }) =>
-          update.mutate({ id, input }, { onSuccess: () => router.back() })
-        }
-      />
-      <View style={styles.footer}>
-        <Button
-          title="Usuń stałą płatność"
-          variant="danger"
-          loading={remove.isPending}
-          onPress={confirmDelete}
-        />
-      </View>
-    </View>
+    <RecurringForm
+      initial={rule.data}
+      submitLabel="Zapisz zmiany"
+      submitting={update.isPending}
+      serverError={update.error?.message ?? remove.error?.message}
+      onSubmit={({ type: _type, ...input }) =>
+        update.mutate({ id, input }, { onSuccess: () => router.back() })
+      }
+      onDelete={confirmDelete}
+      deleting={remove.isPending}
+    />
   );
 }
-
-const styles = StyleSheet.create({ footer: { padding: spacing.md } });

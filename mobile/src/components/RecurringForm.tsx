@@ -17,9 +17,19 @@ interface Props {
   submitting: boolean;
   serverError?: string;
   onSubmit: (input: RecurringInput) => void;
+  onDelete?: () => void;
+  deleting?: boolean;
 }
 
-export function RecurringForm({ initial, submitLabel, submitting, serverError, onSubmit }: Props) {
+export function RecurringForm({
+  initial,
+  submitLabel,
+  submitting,
+  serverError,
+  onSubmit,
+  onDelete,
+  deleting,
+}: Props) {
   const [type, setType] = useState<TransactionType>(initial?.type ?? 'expense');
   const [name, setName] = useState(initial?.name ?? '');
   const [amount, setAmount] = useState(initial?.amount.replace('.', ',') ?? '');
@@ -118,12 +128,28 @@ export function RecurringForm({ initial, submitLabel, submitting, serverError, o
       />
 
       <Text style={styles.hint}>
-        Transakcja zapisze się sama w dniu każdej płatności. Jeśli dzień płatności to dziś,
-        pierwsza zapisze się od razu.
+        Transakcja zapisze się sama w dniu każdej płatności. Jeśli dzień płatności to dziś, pierwsza
+        zapisze się od razu.
       </Text>
 
       <ErrorText>{serverError}</ErrorText>
-      <GradientButton title={submitLabel} icon="checkmark" onPress={submit} loading={submitting} />
+      <View style={{ gap: spacing.sm }}>
+        <GradientButton
+          title={submitLabel}
+          icon="checkmark"
+          onPress={submit}
+          loading={submitting}
+        />
+        {onDelete ? (
+          <GradientButton
+            title="Usuń stałą płatność"
+            icon="trash"
+            tone="neutral"
+            onPress={onDelete}
+            loading={deleting}
+          />
+        ) : null}
+      </View>
     </ScrollView>
   );
 }

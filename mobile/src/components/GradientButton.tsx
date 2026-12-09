@@ -15,17 +15,26 @@ import { colors } from './theme';
 
 const HEIGHT = 54;
 
+const TONES = {
+  primary: { stops: ['#4338CA', '#5B4BEA', '#8B5CF6'], solid: colors.primary, shadow: '#4338CA' },
+  neutral: { stops: ['#475569', '#64748B', '#94A3B8'], solid: '#64748B', shadow: '#475569' },
+} as const;
+
 export function GradientButton({
   title,
   icon,
   loading,
   onPress,
+  tone = 'primary',
 }: {
   title: string;
   icon?: ComponentProps<typeof Ionicons>['name'];
   loading?: boolean;
   onPress: () => void;
+  tone?: keyof typeof TONES;
 }) {
+  const t = TONES[tone];
+  const gradientId = `button-${tone}`;
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
@@ -39,6 +48,7 @@ export function GradientButton({
       onLayout={onLayout}
       style={({ pressed }) => [
         styles.button,
+        { backgroundColor: t.solid, shadowColor: t.shadow },
         pressed && { transform: [{ scale: 0.98 }], opacity: 0.92 },
       ]}
     >
@@ -46,19 +56,26 @@ export function GradientButton({
         <Svg style={StyleSheet.absoluteFill} width={width} height={HEIGHT}>
           <Defs>
             <LinearGradient
-              id="save"
+              id={gradientId}
               x1="0"
               y1="0"
               x2={width}
               y2="0"
               gradientUnits="userSpaceOnUse"
             >
-              <Stop offset="0" stopColor="#4338CA" />
-              <Stop offset="0.6" stopColor="#5B4BEA" />
-              <Stop offset="1" stopColor="#8B5CF6" />
+              <Stop offset="0" stopColor={t.stops[0]} />
+              <Stop offset="0.6" stopColor={t.stops[1]} />
+              <Stop offset="1" stopColor={t.stops[2]} />
             </LinearGradient>
           </Defs>
-          <Rect x={0} y={0} width={width} height={HEIGHT} rx={HEIGHT / 2} fill="url(#save)" />
+          <Rect
+            x={0}
+            y={0}
+            width={width}
+            height={HEIGHT}
+            rx={HEIGHT / 2}
+            fill={`url(#${gradientId})`}
+          />
         </Svg>
       ) : null}
       {loading ? (
@@ -67,7 +84,7 @@ export function GradientButton({
         <View style={styles.content}>
           {icon ? (
             <View style={styles.icon}>
-              <Ionicons name={icon} size={16} color={colors.primary} />
+              <Ionicons name={icon} size={16} color={t.solid} />
             </View>
           ) : null}
           <Text style={styles.title} numberOfLines={1}>
