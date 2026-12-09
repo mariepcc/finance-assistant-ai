@@ -1,50 +1,87 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { formatMoney, inDays, shortDate } from '@/lib/format';
+import { daysUntil, formatMoney, inDays, MONTHS_SHORT } from '@/lib/format';
 import type { UpcomingPayment } from '@/lib/types';
 
-import { colors, radius, spacing } from '../theme';
+import { colors, radius } from '../theme';
+
+const SOON_DAYS = 1;
+
+function CalendarLeaf({ iso, soon }: { iso: string; soon: boolean }) {
+  const [, m, d] = iso.split('-').map(Number) as [number, number, number];
+  return (
+    <View style={[styles.leaf, soon && styles.leafSoon]}>
+      <View style={[styles.leafTop, soon && { backgroundColor: colors.primary }]}>
+        <Text style={styles.leafMonth}>{MONTHS_SHORT[m - 1]?.toUpperCase()}</Text>
+      </View>
+      <Text style={styles.leafDay}>{d}</Text>
+    </View>
+  );
+}
 
 export function UpcomingPayments({ payments }: { payments: UpcomingPayment[] }) {
   return (
-    <View style={{ gap: 12 }}>
-      {payments.slice(0, 3).map((p) => (
-        <View key={p.id} style={styles.row}>
-          <View style={styles.icon}>
-            <Ionicons name="repeat" size={16} color={colors.primary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.name}>{p.name}</Text>
-            <Text style={styles.when}>
-              {shortDate(p.due_on)} · {inDays(p.due_on)}
-            </Text>
-          </View>
-          <Text
-            style={[
-              styles.amount,
-              { color: p.type === 'expense' ? colors.expense : colors.income },
-            ]}
+    <View style={{ gap: 10 }}>
+      {payments.slice(0, 3).map((p) => {
+        const soon = daysUntil(p.due_on) <= SOON_DAYS;
+        return (
+          <Pressable
+            key={p.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${p.name}, ${inDays(p.due_on)}, ${formatMoney(p.amount, p.currency)}`}
+            onPress={() => router.push({ pathname: '/recurring/[id]', params: { id: p.id } })}
+            style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
           >
-            {formatMoney(p.amount, p.currency, p.type)}
-          </Text>
-        </View>
-      ))}
+            <CalendarLeaf iso={p.due_on} soon={soon} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.name} numberOfLines={1}>
+                {p.name}
+              </Text>
+              <Text style={[styles.when, soon && styles.whenSoon]}>{inDays(p.due_on)}</Text>
+            </View>
+            <Text
+              style={[styles.amount, p.type === 'income' && { color: colors.income }]}
+              numberOfLines={1}
+            >
+              {formatMoney(p.amount, p.currency, p.type)}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  icon: {
-    width: 32,
-    height: 32,
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  leaf: {
+    width: 44,
     borderRadius: radius.sm,
-    backgroundColor: '#EEF2FF',
+    backgroundColor: '#F6F7FB',
+    borderWidth: 1,
+    borderColor: '#E6E9F2',
+    overflow: 'hidden',
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  name: { fontSize: 15, color: colors.text, fontWeight: '500' },
-  when: { fontSize: 13, color: colors.muted, marginTop: spacing.xs / 2 },
-  amount: { fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  leafSoon: { borderColor: '#C7D2FE', backgroundColor: '#EEF2FF' },
+  leafTop: { alignSelf: 'stretch', backgroundColor: '#A5ACBD', paddingVertical: 2 },
+  leafMonth: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: colors.primaryText,
+    textAlign: 'center',
+    letterSpacing: 0.6,
+  },
+  leafDay: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.text,
+    paddingVertical: 3,
+    fontVariant: ['tabular-nums'],
+  },
+  name: { fontSize: 15, color: colors.text, fontWeight: '600' },
+  when: { fontSize: 13, color: colors.muted },
+  whenSoon: { color: colors.primary, fontWeight: '600' },
+  amount: { fontSize: 15, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
 });

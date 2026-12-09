@@ -1,15 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useCategories } from '@/hooks/queries';
+import { categoryIcon } from '@/lib/categories';
 import { mix } from '@/lib/colors';
 import type { Category, TransactionType } from '@/lib/types';
 
 import { colors, radius, spacing } from './theme';
 import { Chip, ErrorText } from './ui';
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
 
 const FALLBACK = '#94A3B8';
 
@@ -17,10 +15,6 @@ export interface PickedCategory {
   id: string;
   category: string;
   subcategory: string | null;
-}
-
-function iconOf(c: Category): IconName {
-  return c.icon && c.icon in Ionicons.glyphMap ? (c.icon as IconName) : 'pricetag-outline';
 }
 
 export function CategoryPicker({
@@ -74,7 +68,7 @@ export function CategoryPicker({
                   style={[styles.circle, { backgroundColor: active ? color : mix(color, 0.85) }]}
                 >
                   <Ionicons
-                    name={iconOf(c)}
+                    name={categoryIcon(c)}
                     size={22}
                     color={active ? colors.primaryText : color}
                   />

@@ -18,10 +18,10 @@ import { BalancePager } from '@/components/dashboard/BalancePager';
 import { BudgetRings } from '@/components/dashboard/BudgetRings';
 import { Card } from '@/components/dashboard/Card';
 import { CategoryDonut } from '@/components/dashboard/CategoryDonut';
+import { RecentTransactions } from '@/components/dashboard/RecentTransactions';
 import { SpendingPaceChart } from '@/components/dashboard/SpendingPaceChart';
 import { UpcomingPayments } from '@/components/dashboard/UpcomingPayments';
 import { colors, spacing } from '@/components/theme';
-import { TransactionRow } from '@/components/TransactionRow';
 import { Button, Centered, ErrorText } from '@/components/ui';
 import { useCategories, useDashboard, useMe, useTransactions } from '@/hooks/queries';
 import { monthKey, monthRange, monthTitle } from '@/lib/format';
@@ -143,14 +143,9 @@ export default function DashboardScreen() {
                 action="Wszystkie"
                 onAction={() => router.push('/transactions')}
               >
-                <View style={styles.recent}>
-                  {recentItems.slice(0, RECENT_SHOWN).map((tx) => (
-                    <TransactionRow key={tx.id} tx={tx} byId={byId} />
-                  ))}
-                </View>
+                <RecentTransactions items={recentItems.slice(0, RECENT_SHOWN)} byId={byId} />
               </Card>
             ) : null}
-
           </View>
         )}
       </ScrollView>
@@ -188,7 +183,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sections: { gap: spacing.md },
-  recent: { marginHorizontal: -spacing.md, marginBottom: -spacing.md, overflow: 'hidden' },
   emptyTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
   emptyText: { fontSize: 14, color: colors.muted, lineHeight: 20, marginTop: -spacing.sm },
   fab: {
