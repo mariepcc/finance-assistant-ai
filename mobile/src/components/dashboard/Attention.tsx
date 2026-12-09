@@ -34,11 +34,11 @@ interface Item {
   href: Href;
 }
 
-const TONE: Record<Tone, { bg: string; icon: string; iconBg: string }> = {
-  critical: { bg: '#FDECEC', icon: status.exceeded, iconBg: '#FBD5D5' },
-  warning: { bg: '#FFF6E5', icon: '#C98500', iconBg: '#FDE7B8' },
-  info: { bg: '#EEF2FF', icon: colors.primary, iconBg: '#DCE1FF' },
-  accent: { bg: '#F3EDFF', icon: '#7C3AED', iconBg: '#E4D7FE' },
+const TONE: Record<Tone, { bg: string; icon: string }> = {
+  critical: { bg: '#FDECEC', icon: status.exceeded },
+  warning: { bg: '#FFF6E5', icon: '#C98500' },
+  info: { bg: '#EEF2FF', icon: colors.primary },
+  accent: { bg: '#F3EDFF', icon: '#7C3AED' },
 };
 
 function attentionItems(data: Dashboard, today: Date): Item[] {
@@ -153,9 +153,7 @@ export function Attention({ data }: { data: Dashboard }) {
                     pressed && { transform: [{ scale: 0.97 }] },
                   ]}
                 >
-                  <View style={[styles.tileIcon, { backgroundColor: tone.iconBg }]}>
-                    <Ionicons name={item.icon} size={16} color={tone.icon} />
-                  </View>
+                  <Ionicons name={item.icon} size={18} color={tone.icon} style={styles.icon} />
                   <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>
                     {item.value}
                   </Text>
@@ -209,16 +207,20 @@ const styles = StyleSheet.create({
   countText: { fontSize: 12, fontWeight: '700', color: colors.primaryText },
   bleed: { marginHorizontal: -spacing.md },
   row: { paddingHorizontal: spacing.md, gap: 10, alignItems: 'center' },
-  tile: { width: 148, height: 144, borderRadius: 18, padding: 14, gap: 6 },
-  tileIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
+  tile: {
+    width: 148,
+    height: 112,
+    borderRadius: 18,
+    padding: 12,
+    gap: 4,
   },
-  tileValue: { fontSize: 20, fontWeight: '800', color: colors.text, letterSpacing: -0.4 },
+  icon: { marginBottom: 2 },
+  tileValue: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: colors.text,
+    letterSpacing: -0.4,
+  },
   tileLabel: { fontSize: 13, lineHeight: 17, color: '#475069' },
   assistant: {
     width: 34,

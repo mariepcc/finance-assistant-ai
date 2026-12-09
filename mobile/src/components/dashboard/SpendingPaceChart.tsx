@@ -1,6 +1,24 @@
-import { useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useState } from 'react';
+import {
+  Animated,
+  Easing,
+  type LayoutChangeEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import Svg, {
+  Circle,
+  Defs,
+  Line,
+  LinearGradient,
+  Path,
+  Rect,
+  Stop,
+  Text as SvgText,
+} from 'react-native-svg';
 
 import { compactMoney, formatMoney, MONTHS_SHORT } from '@/lib/format';
 import type { Dashboard } from '@/lib/types';
@@ -30,7 +48,7 @@ function monthIndex(key: string): number {
   return (key.split('-').map(Number)[1] ?? 1) - 1;
 }
 
-export function SpendingPaceChart({ data }: { data: Dashboard }) {
+function PaceChart({ data }: { data: Dashboard }) {
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
 
@@ -261,7 +279,209 @@ export function SpendingPaceChart({ data }: { data: Dashboard }) {
   );
 }
 
+const SIMILAR_PCT = 5;
+
+function verdict(pct: number | null): string {
+  if (pct === null) return 'Za mało danych do porównania';
+  if (pct >= SIMILAR_PCT) return 'Wydajesz szybciej niż miesiąc temu';
+  if (pct <= -SIMILAR_PCT) return 'Wydajesz wolniej niż miesiąc temu';
+  return 'Wydajesz podobnie jak miesiąc temu';
+}
+
+const COLUMN_H = 150;
+const COLUMN_W = 64;
+
+function useCountUp(progress: Animated.Value, target: number): number {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    const id = progress.addListener(({ value: p }) => setValue(target * p));
+    return () => progress.removeListener(id);
+  }, [progress, target]);
+  return value;
+}
+
+function Column({
+  progress,
+  sofar,
+  whole,
+  max,
+  amount,
+  ghostLabel,
+  label,
+  colorsFrom,
+  colorsTo,
+  ghost,
+  dashed,
+  id,
+}: {
+  progress: Animated.Value;
+  sofar: number;
+  whole: number;
+  max: number;
+  amount: string;
+  ghostLabel: string;
+  label: string;
+  colorsFrom: string;
+  colorsTo: string;
+  ghost: string;
+  dashed?: boolean;
+  id: string;
+}) {
+  const outer = Math.max((Math.max(whole, sofar) / max) * COLUMN_H, COLUMN_W * 0.5);
+  const inner = (sofar / max) * COLUMN_H;
+  const height = progress.interpolate({ inputRange: [0, 1], outputRange: [0, inner] });
+  return (
+    <View style={styles.column}>
+      <Animated.Text style={[styles.ghostLabel, { opacity: progress }]} numberOfLines={1}>
+        {ghostLabel}
+      </Animated.Text>
+      <View
+        style={[
+          styles.capsule,
+          { height: outer, backgroundColor: ghost },
+          dashed && { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colorsFrom },
+        ]}
+      >
+        <Animated.View style={[styles.fill, { height }]}>
+          <Svg width={COLUMN_W} height={Math.max(inner, 1)} style={styles.fillSvg}>
+            <Defs>
+              <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={colorsFrom} />
+                <Stop offset="1" stopColor={colorsTo} />
+              </LinearGradient>
+            </Defs>
+            <Rect x={0} y={0} width={COLUMN_W} height={Math.max(inner, 1)} fill={`url(#${id})`} />
+          </Svg>
+        </Animated.View>
+      </View>
+      <Text style={styles.columnAmount} numberOfLines={1} adjustsFontSizeToFit>
+        {amount}
+      </Text>
+      <Text style={styles.columnLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function PaceColumns({ data }: { data: Dashboard }) {
+  const [progress] = useState(() => new Animated.Value(0));
+  const expense = Number(data.expense);
+  const previousSame = Number(data.previous_expense_same_point);
+  const previousTotal = Number(data.previous_expense_total);
+  const forecast = data.forecast ? Number(data.forecast.typical) : null;
+  const max = Math.max(expense, previousSame, previousTotal, forecast ?? 0, 1);
+  const money = (v: number) => formatMoney(String(Math.round(v)), data.currency);
+  const pm = MONTHS_SHORT[monthIndex(data.previous_month)] ?? '';
+  const cm = MONTHS_SHORT[monthIndex(data.month)] ?? '';
+
+  useEffect(() => {
+    progress.setValue(0);
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: 1100,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [progress, expense, previousSame]);
+
+  const shownPrevious = useCountUp(progress, previousSame);
+  const shownCurrent = useCountUp(progress, expense);
+
+  return (
+    <View
+      style={styles.columns}
+      accessible
+      accessibilityLabel={`Do dziś ${money(expense)}, w poprzednim miesiącu do tego dnia ${money(
+        previousSame,
+      )}, cały poprzedni miesiąc ${money(previousTotal)}${
+        forecast !== null ? `, prognoza ${money(forecast)}` : ''
+      }`}
+    >
+      <Column
+        progress={progress}
+        sofar={previousSame}
+        whole={previousTotal}
+        max={max}
+        amount={money(shownPrevious)}
+        ghostLabel={`cały: ${money(previousTotal)}`}
+        label={`${pm} · do ${data.days_elapsed}. dnia`}
+        colorsFrom="#B8BEC9"
+        colorsTo="#8A93A6"
+        ghost="#EEF0F4"
+        id="pace-previous"
+      />
+      <Column
+        progress={progress}
+        sofar={expense}
+        whole={forecast ?? expense}
+        max={max}
+        amount={money(shownCurrent)}
+        ghostLabel={forecast !== null ? `prognoza ~${money(forecast)}` : ' '}
+        label={`${cm} · do dziś`}
+        colorsFrom="#8B5CF6"
+        colorsTo="#4338CA"
+        ghost="#F1EEFF"
+        id="pace-current"
+        dashed={forecast !== null}
+      />
+    </View>
+  );
+}
+
+export function SpendingPaceChart({ data }: { data: Dashboard }) {
+  const [open, setOpen] = useState(false);
+  const pct = data.expense_change_pct !== null ? Number(data.expense_change_pct) : null;
+  const title = verdict(pct);
+
+  return (
+    <View style={{ gap: spacing.md }}>
+      <Text style={styles.verdict}>{title}</Text>
+
+      <PaceColumns data={data} />
+
+      {open ? <PaceChart data={data} /> : null}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        hitSlop={8}
+        onPress={() => setOpen((v) => !v)}
+        style={styles.toggle}
+      >
+        <Text style={styles.toggleText}>{open ? 'Ukryj wykres' : 'Pokaż wykres'}</Text>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={colors.primary} />
+      </Pressable>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  verdict: { fontSize: 16, fontWeight: '700', color: colors.text },
+  columns: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 36 },
+  column: { width: 120, alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
+  ghostLabel: { fontSize: 11, color: colors.muted },
+  capsule: {
+    width: COLUMN_W,
+    borderRadius: 18,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+  },
+  fill: { width: '100%', overflow: 'hidden', borderRadius: 18 },
+  fillSvg: { position: 'absolute', bottom: 0 },
+  columnAmount: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.text,
+    letterSpacing: -0.3,
+    fontVariant: ['tabular-nums'],
+  },
+  columnLabel: { fontSize: 12, color: colors.muted, marginTop: -4 },
+  toggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  toggleText: { fontSize: 14, fontWeight: '600', color: colors.primary },
   readout: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm, flexWrap: 'wrap' },
   readoutDay: { fontSize: 13, color: colors.muted, fontWeight: '600' },
   readoutValue: {

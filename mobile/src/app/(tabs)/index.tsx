@@ -105,9 +105,6 @@ export default function DashboardScreen() {
               </Card>
             ) : (
               <>
-                <Card title="Tempo wydatków">
-                  <SpendingPaceChart data={data} />
-                </Card>
                 <Card title="Na co wydajesz">
                   <CategoryDonut
                     key={data.month}
@@ -115,6 +112,9 @@ export default function DashboardScreen() {
                     total={data.expense}
                     currency={data.currency}
                   />
+                </Card>
+                <Card title="Tempo wydatków">
+                  <SpendingPaceChart data={data} />
                 </Card>
               </>
             )}

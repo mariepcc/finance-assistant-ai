@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 
 import { mix } from '@/lib/colors';
-import { formatMoney, formatPct } from '@/lib/format';
+import { formatMoney, formatPct, plural } from '@/lib/format';
 import type { DashboardCategory } from '@/lib/types';
 
 import { colors, spacing } from '../theme';
@@ -141,10 +141,10 @@ export function CategoryDonut({
     : formatMoney(parent?.amount ?? total, currency);
   const centerHint = active
     ? active.hasChildren
-      ? 'dotknij ponownie: podkategorie'
+      ? 'dotknij, by zobaczyć podkategorie'
       : `${formatPct(active.share)} ${parent ? 'kategorii' : 'wydatków'}`
     : parent
-      ? `${slices.length} podkategorie`
+      ? `${slices.length} ${plural(slices.length, 'podkategoria', 'podkategorie', 'podkategorii')}`
       : 'dotknij kategorii';
 
   return (
@@ -184,13 +184,23 @@ export function CategoryDonut({
               <Text style={styles.backText}>Wszystkie</Text>
             </Pressable>
           ) : null}
-          <Text style={styles.centerTitle} numberOfLines={1}>
-            {centerTitle}
-          </Text>
-          <Text style={styles.centerAmount} numberOfLines={1} adjustsFontSizeToFit>
-            {centerAmount}
-          </Text>
-          <Text style={styles.centerHint}>{centerHint}</Text>
+          <Pressable
+            accessibilityRole={active?.hasChildren ? 'button' : undefined}
+            accessibilityLabel={
+              active?.hasChildren ? `Pokaż podkategorie: ${active.name}` : undefined
+            }
+            disabled={!active?.hasChildren}
+            onPress={() => active && choose(active)}
+            style={({ pressed }) => [styles.centerBody, pressed && { opacity: 0.6 }]}
+          >
+            <Text style={styles.centerTitle} numberOfLines={1}>
+              {centerTitle}
+            </Text>
+            <Text style={styles.centerAmount} numberOfLines={1} adjustsFontSizeToFit>
+              {centerAmount}
+            </Text>
+            <Text style={styles.centerHint}>{centerHint}</Text>
+          </Pressable>
         </View>
       </View>
 
@@ -202,9 +212,9 @@ export function CategoryDonut({
               key={s.key}
               accessibilityRole="button"
               accessibilityState={{ selected: isActive }}
-              accessibilityLabel={`${s.name}: ${formatMoney(String(s.amount), currency)}, ${
-                formatPct(s.share)
-              }`}
+              accessibilityLabel={`${s.name}: ${formatMoney(String(s.amount), currency)}, ${formatPct(
+                s.share,
+              )}`}
               onPress={() => choose(s)}
               style={[styles.legendItem, isActive && styles.legendActive]}
             >
@@ -252,6 +262,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   centerHint: { fontSize: 11, color: colors.muted, textAlign: 'center', marginTop: 2 },
+  centerBody: { alignSelf: 'stretch', alignItems: 'center' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.xs, columnGap: spacing.xs },
   legendItem: {
     width: '49%',
