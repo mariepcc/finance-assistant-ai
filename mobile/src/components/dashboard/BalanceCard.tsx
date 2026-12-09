@@ -1,12 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { type ReactNode, useState } from 'react';
+import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { formatMoney, formatPct, MONTHS_SHORT } from '@/lib/format';
+import { formatMoney, formatPct, MONTHS_SHORT, shortDate } from '@/lib/format';
 import type { Dashboard } from '@/lib/types';
 
 import { colors, radius, spacing } from '../theme';
+
+type Money = (value: string) => string;
 
 function Backdrop({ width, height }: { width: number; height: number }) {
   if (width === 0 || height === 0) return null;
@@ -34,22 +37,116 @@ function Backdrop({ width, height }: { width: number; height: number }) {
   );
 }
 
-export function BalanceCard({ data }: { data: Dashboard }) {
+function Hero({ children }: { children: ReactNode }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     if (width !== size.width || height !== size.height) setSize({ width, height });
   };
+  return (
+    <View style={styles.card} onLayout={onLayout}>
+      <Backdrop width={size.width} height={size.height} />
+      {children}
+    </View>
+  );
+}
 
-  const money = (v: string) => formatMoney(v, data.currency);
-  const negative = Number(data.balance) < 0;
+function Flows({ income, expense, money }: { income: string; expense: string; money: Money }) {
+  return (
+    <View style={styles.flows}>
+      <View style={styles.flow}>
+        <View style={[styles.flowIcon, { backgroundColor: '#DCFCE7' }]}>
+          <Ionicons name="arrow-down" size={14} color={colors.income} />
+        </View>
+        <View>
+          <Text style={styles.flowLabel}>Przychody</Text>
+          <Text style={styles.flowValue}>{money(income)}</Text>
+        </View>
+      </View>
+      <View style={styles.divider} />
+      <View style={styles.flow}>
+        <View style={[styles.flowIcon, { backgroundColor: '#FEE2E2' }]}>
+          <Ionicons name="arrow-up" size={14} color={colors.expense} />
+        </View>
+        <View>
+          <Text style={styles.flowLabel}>Wydatki</Text>
+          <Text style={styles.flowValue}>{money(expense)}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function signedMoney(value: string, money: Money): string {
+  const n = Number(value);
+  return `${n < 0 ? '−' : ''}${money(String(Math.abs(n)))}`;
+}
+
+export function AccountCard({ data }: { data: Dashboard }) {
+  const money: Money = (v) => formatMoney(v, data.currency);
+  const account = data.account;
+  const edit = () => router.push('/opening-balance');
+
+  if (!account) {
+    return (
+      <Hero>
+        <Text style={styles.label}>Na koncie</Text>
+        <Text style={styles.inviteTitle}>Ile masz łącznie?</Text>
+        <Text style={styles.inviteText}>
+          Dodaj saldo początkowe, a aplikacja będzie liczyć stan konta razem z Twoimi transakcjami.
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={edit}
+          style={({ pressed }) => [styles.invite, pressed && { opacity: 0.8 }]}
+        >
+          <Ionicons name="add" size={16} color={colors.primary} />
+          <Text style={styles.inviteButton}>Ustaw saldo początkowe</Text>
+        </Pressable>
+      </Hero>
+    );
+  }
+
+  return (
+    <Hero>
+      <View style={styles.top}>
+        <Text style={styles.label}>Na koncie</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Zmień saldo początkowe"
+          hitSlop={10}
+          onPress={edit}
+          style={styles.badge}
+        >
+          <Ionicons name="pencil" size={12} color={colors.primaryText} />
+          <Text style={styles.badgeText}>Zmień</Text>
+        </Pressable>
+      </View>
+      <Text
+        style={styles.balance}
+        adjustsFontSizeToFit
+        numberOfLines={1}
+        accessibilityLabel={`Na koncie ${money(account.balance)}`}
+      >
+        {signedMoney(account.balance, money)}
+      </Text>
+      <Flows income={account.income} expense={account.expense} money={money} />
+      <Text style={styles.progressText}>
+        Saldo początkowe {signedMoney(account.opening_balance, money)} ·{' '}
+        {shortDate(account.opening_balance_on)}
+      </Text>
+    </Hero>
+  );
+}
+
+export function BalanceCard({ data }: { data: Dashboard }) {
+  const money: Money = (v) => formatMoney(v, data.currency);
   const pct = data.expense_change_pct !== null ? Number(data.expense_change_pct) : null;
   const previousMonth = MONTHS_SHORT[(Number(data.previous_month.split('-')[1]) || 1) - 1];
   const progress = data.days_elapsed / data.days_in_month;
 
   return (
-    <View style={styles.card} onLayout={onLayout}>
-      <Backdrop width={size.width} height={size.height} />
+    <Hero>
       <View style={styles.top}>
         <Text style={styles.label}>Saldo miesiąca</Text>
         {pct !== null ? (
@@ -76,31 +173,10 @@ export function BalanceCard({ data }: { data: Dashboard }) {
         numberOfLines={1}
         accessibilityLabel={`Saldo miesiąca ${money(data.balance)}`}
       >
-        {negative ? '−' : ''}
-        {money(String(Math.abs(Number(data.balance))))}
+        {signedMoney(data.balance, money)}
       </Text>
 
-      <View style={styles.flows}>
-        <View style={styles.flow}>
-          <View style={[styles.flowIcon, { backgroundColor: '#DCFCE7' }]}>
-            <Ionicons name="arrow-down" size={14} color={colors.income} />
-          </View>
-          <View>
-            <Text style={styles.flowLabel}>Przychody</Text>
-            <Text style={styles.flowValue}>{money(data.income)}</Text>
-          </View>
-        </View>
-        <View style={styles.divider} />
-        <View style={styles.flow}>
-          <View style={[styles.flowIcon, { backgroundColor: '#FEE2E2' }]}>
-            <Ionicons name="arrow-up" size={14} color={colors.expense} />
-          </View>
-          <View>
-            <Text style={styles.flowLabel}>Wydatki</Text>
-            <Text style={styles.flowValue}>{money(data.expense)}</Text>
-          </View>
-        </View>
-      </View>
+      <Flows income={data.income} expense={data.expense} money={money} />
 
       <View
         style={styles.progress}
@@ -114,12 +190,13 @@ export function BalanceCard({ data }: { data: Dashboard }) {
           {data.days_elapsed}/{data.days_in_month} dni
         </Text>
       </View>
-    </View>
+    </Hero>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
+    flex: 1,
     borderRadius: 20,
     padding: spacing.lg,
     gap: spacing.md,
@@ -178,4 +255,18 @@ const styles = StyleSheet.create({
   },
   fill: { height: 4, borderRadius: 2, backgroundColor: colors.primaryText },
   progressText: { fontSize: 12, fontWeight: '600', color: '#DDD6FE' },
+  inviteTitle: { fontSize: 26, fontWeight: '800', color: colors.primaryText, letterSpacing: -0.5 },
+  inviteText: { fontSize: 14, lineHeight: 20, color: '#E0E7FF' },
+  invite: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    backgroundColor: colors.primaryText,
+    borderRadius: radius.pill,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginTop: 'auto',
+  },
+  inviteButton: { fontSize: 14, fontWeight: '700', color: colors.primary },
 });

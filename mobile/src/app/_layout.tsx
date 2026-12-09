@@ -73,16 +73,17 @@ function RootNavigator() {
         />
         <Stack.Screen name="transaction/[id]" options={{ title: 'Transakcja' }} />
         <Stack.Screen name="recurring/index" options={{ title: 'Stałe płatności' }} />
-        <Stack.Screen
-          name="budget/new"
-          options={{ title: 'Nowy budżet', presentation: 'modal' }}
-        />
+        <Stack.Screen name="budget/new" options={{ title: 'Nowy budżet', presentation: 'modal' }} />
         <Stack.Screen name="budget/[categoryId]" options={{ title: 'Budżet' }} />
         <Stack.Screen
           name="recurring/new"
           options={{ title: 'Nowa stała płatność', presentation: 'modal' }}
         />
         <Stack.Screen name="recurring/[id]" options={{ title: 'Stała płatność' }} />
+        <Stack.Screen
+          name="opening-balance"
+          options={{ title: 'Saldo początkowe', presentation: 'modal' }}
+        />
         <Stack.Screen name="reports/index" options={{ title: 'Raporty' }} />
         <Stack.Screen name="reports/[type]/[key]" options={{ title: 'Raport' }} />
       </Stack.Protected>

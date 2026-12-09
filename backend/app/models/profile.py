@@ -1,7 +1,8 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 
-from sqlalchemy import CHAR, DateTime, Text
+from sqlalchemy import CHAR, Date, DateTime, Numeric, Text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -15,3 +16,5 @@ class Profile(Timestamps, Base):
     display_name: Mapped[str | None] = mapped_column(Text)
     default_currency: Mapped[str] = mapped_column(CHAR(3), server_default="PLN")
     gdpr_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    opening_balance: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    opening_balance_on: Mapped[date | None] = mapped_column(Date)

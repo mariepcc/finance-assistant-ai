@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Attention } from '@/components/dashboard/Attention';
-import { BalanceCard } from '@/components/dashboard/BalanceCard';
+import { BalancePager } from '@/components/dashboard/BalancePager';
 import { BudgetRings } from '@/components/dashboard/BudgetRings';
 import { Card } from '@/components/dashboard/Card';
 import { CategoryDonut } from '@/components/dashboard/CategoryDonut';
@@ -93,7 +93,7 @@ export default function DashboardScreen() {
           </Centered>
         ) : (
           <View style={[styles.sections, dashboard.isPlaceholderData && { opacity: 0.5 }]}>
-            <BalanceCard data={data} />
+            <BalancePager data={data} />
             <Attention data={data} />
 
             {data.transaction_count === 0 ? (

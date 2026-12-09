@@ -9,11 +9,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors import InvalidInputError
-from app.models import RecurringRule
+from app.models import Profile, RecurringRule
 from app.repositories import analytics
 from app.repositories import categories as categories_repo
 from app.repositories import profiles as profiles_repo
 from app.schemas.dashboard import (
+    AccountBalance,
     BudgetLine,
     CategoryShare,
     Dashboard,
@@ -138,6 +139,21 @@ async def budget_lines(
     ]
 
 
+async def account_balance(
+    session: AsyncSession, user_id: UUID, profile: Profile, today: date
+) -> AccountBalance | None:
+    if profile.opening_balance is None or profile.opening_balance_on is None:
+        return None
+    totals = await analytics.totals(session, user_id, profile.opening_balance_on, today)
+    return AccountBalance(
+        balance=profile.opening_balance + totals.balance,
+        opening_balance=profile.opening_balance,
+        opening_balance_on=profile.opening_balance_on,
+        income=totals.income,
+        expense=totals.expense,
+    )
+
+
 async def build(session: AsyncSession, user_id: UUID, month: str | None, today: date) -> Dashboard:
     start = parse_month(month, today)
     end = month_end(start)
@@ -234,4 +250,5 @@ async def build(session: AsyncSession, user_id: UUID, month: str | None, today: 
         upcoming=upcoming,
         forecast=forecast,
         unusual=unusual,
+        account=await account_balance(session, user_id, profile, today),
     )

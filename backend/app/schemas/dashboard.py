@@ -60,6 +60,14 @@ class UnusualExpense(BaseModel):
     times_median: Decimal
 
 
+class AccountBalance(BaseModel):
+    balance: Decimal
+    opening_balance: Decimal
+    opening_balance_on: date
+    income: Decimal
+    expense: Decimal
+
+
 class Dashboard(BaseModel):
     month: str
     date_from: date
@@ -83,3 +91,4 @@ class Dashboard(BaseModel):
     upcoming: list[UpcomingPayment]
     forecast: ForecastRange | None
     unusual: list[UnusualExpense]
+    account: AccountBalance | None

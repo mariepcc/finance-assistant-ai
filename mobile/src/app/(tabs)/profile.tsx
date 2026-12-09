@@ -16,6 +16,7 @@ import {
 import { colors, radius, spacing } from '@/components/theme';
 import { Button, ErrorText } from '@/components/ui';
 import { useMe, useUpdateMe } from '@/hooks/queries';
+import { formatMoney } from '@/lib/format';
 import {
   disableReportNotifications,
   enableReportNotifications,
@@ -213,13 +214,19 @@ export default function ProfileScreen() {
       </Section>
 
       <Section title="Finanse">
+        <Row
+          icon="wallet-outline"
+          label="Saldo początkowe"
+          value={
+            me.data?.opening_balance != null
+              ? formatMoney(me.data.opening_balance, me.data.default_currency)
+              : 'Ustaw'
+          }
+          onPress={() => router.push('/opening-balance')}
+        />
         <Row icon="repeat" label="Stałe płatności" onPress={() => router.push('/recurring')} />
         <Row icon="pie-chart-outline" label="Budżety" onPress={() => router.push('/budgets')} />
-        <Row
-          icon="document-text-outline"
-          label="Raporty"
-          onPress={() => router.push('/reports')}
-        />
+        <Row icon="document-text-outline" label="Raporty" onPress={() => router.push('/reports')} />
         <ReportNotificationsRow />
         <Row
           icon="chatbubbles-outline"

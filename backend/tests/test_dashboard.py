@@ -150,3 +150,44 @@ async def test_current_month_lists_unusual_expenses(
     ] == [("300.00", "Restauracje", "urodziny", "50.00")]
     past = (await client.get(f"/dashboard?month={key(LAST_MONTH)}", headers=headers)).json()
     assert past["unusual"] == []
+
+
+async def test_account_balance_counts_from_opening_date(
+    client: AsyncClient, make_user: MakeUser
+) -> None:
+    _, headers, cats = await make_user()
+    r = await client.get("/dashboard", headers=headers)
+    assert r.json()["account"] is None
+
+    await add(client, headers, cats["Paliwo"], "300.00", LAST_MONTH)
+    await add(client, headers, cats["Wynagrodzenie"], "4000.00", THIS_MONTH, "income")
+    await add(client, headers, cats["Restauracje"], "150.50", THIS_MONTH)
+    r = await client.put(
+        "/me/opening-balance",
+        json={"amount": "1000.00", "as_of": THIS_MONTH.isoformat()},
+        headers=headers,
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["opening_balance"] == "1000.00"
+
+    account = (await client.get("/dashboard", headers=headers)).json()["account"]
+    assert account == {
+        "balance": "4849.50",
+        "opening_balance": "1000.00",
+        "opening_balance_on": THIS_MONTH.isoformat(),
+        "income": "4000.00",
+        "expense": "150.50",
+    }
+    past = (await client.get(f"/dashboard?month={key(LAST_MONTH)}", headers=headers)).json()
+    assert past["account"]["balance"] == "4849.50"
+
+    r = await client.put(
+        "/me/opening-balance",
+        json={"amount": "1.00", "as_of": (TODAY + timedelta(days=1)).isoformat()},
+        headers=headers,
+    )
+    assert r.status_code == 422
+
+    r = await client.delete("/me/opening-balance", headers=headers)
+    assert r.json()["opening_balance"] is None
+    assert (await client.get("/dashboard", headers=headers)).json()["account"] is None

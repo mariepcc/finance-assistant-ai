@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { api } from '@/lib/api';
 import type {
+  Profile,
   RecurringInput,
   ReportType,
   TransactionFilters,
@@ -47,6 +48,25 @@ export function useUpdateMe() {
     mutationFn: api.updateMe,
     onSuccess: (profile) => qc.setQueryData(keys.me, profile),
   });
+}
+
+function useOpeningBalanceMutation<T>(mutationFn: (input: T) => Promise<Profile>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (profile) => {
+      qc.setQueryData(keys.me, profile);
+      return qc.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
+export function useSetOpeningBalance() {
+  return useOpeningBalanceMutation(api.setOpeningBalance);
+}
+
+export function useClearOpeningBalance() {
+  return useOpeningBalanceMutation((_: void) => api.clearOpeningBalance());
 }
 
 export function useCategories(kind?: TransactionType) {

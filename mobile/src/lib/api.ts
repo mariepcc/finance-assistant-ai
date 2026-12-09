@@ -81,6 +81,9 @@ export const api = {
   me: () => request<Profile>('/me'),
   updateMe: (input: { display_name: string }) =>
     request<Profile>('/me', { method: 'PATCH', body: JSON.stringify(input) }),
+  setOpeningBalance: (input: { amount: string; as_of: string }) =>
+    request<Profile>('/me/opening-balance', { method: 'PUT', body: JSON.stringify(input) }),
+  clearOpeningBalance: () => request<Profile>('/me/opening-balance', { method: 'DELETE' }),
   acceptConsent: (default_currency: string) =>
     request<Profile>('/me/consent', {
       method: 'POST',

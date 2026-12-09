@@ -1,4 +1,3 @@
-
 export type TransactionType = 'expense' | 'income';
 
 export interface Profile {
@@ -6,6 +5,8 @@ export interface Profile {
   display_name: string | null;
   default_currency: string;
   gdpr_consent_at: string | null;
+  opening_balance: string | null;
+  opening_balance_on: string | null;
 }
 
 export interface Category {
@@ -88,6 +89,14 @@ export interface RecurringInput {
 
 export type BudgetStatus = 'ok' | 'warning' | 'exceeded';
 
+export interface AccountBalance {
+  balance: string;
+  opening_balance: string;
+  opening_balance_on: string;
+  income: string;
+  expense: string;
+}
+
 export interface DashboardSubcategory {
   category_id: string | null;
   name: string;
@@ -148,6 +157,7 @@ export interface Dashboard {
   upcoming: UpcomingPayment[];
   forecast: { low: string; typical: string; high: string } | null;
   unusual: UnusualExpense[];
+  account: AccountBalance | null;
 }
 
 export interface BudgetItem {
@@ -226,9 +236,7 @@ export type Proposal =
     };
 
 export type ProposalEdits =
-  | { items: TransactionInput[] }
-  | { amount: string }
-  | { recurring: Omit<RecurringInput, 'type'> };
+  { items: TransactionInput[] } | { amount: string } | { recurring: Omit<RecurringInput, 'type'> };
 
 export interface ConfirmResult {
   transactions: Transaction[];
