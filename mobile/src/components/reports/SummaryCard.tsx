@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Animated, type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 
 import { GradientBackdrop } from '../GradientBackdrop';
-import { colors, radius, spacing } from '../theme';
+import { colors, spacing } from '../theme';
 
 function Skeleton() {
   const [pulse] = useState(() => new Animated.Value(0.4));
@@ -74,7 +74,9 @@ export function SummaryCard({
     <View style={styles.card} onLayout={onLayout}>
       <GradientBackdrop width={size.width} height={size.height} />
       <View style={styles.header}>
-        <Ionicons name="sparkles" size={16} color={colors.primary} />
+        <View style={styles.avatar}>
+          <Ionicons name="sparkles" size={13} color={colors.primaryText} />
+        </View>
         <Text style={styles.title}>Podsumowanie asystenta</Text>
       </View>
       {body}
@@ -84,14 +86,22 @@ export function SummaryCard({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: radius.md,
+    borderRadius: 20,
     padding: spacing.md,
     gap: spacing.sm,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#E4E2FB',
+    borderColor: 'rgba(255,255,255,0.95)',
   },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  avatar: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#7C3AED',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontSize: 13, fontWeight: '700', color: colors.primary, textTransform: 'uppercase' },
   text: { fontSize: 16, lineHeight: 23, color: colors.text },
   muted: { fontSize: 14, lineHeight: 20, color: '#5B6478' },

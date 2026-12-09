@@ -8,14 +8,16 @@ export function Card({
   action,
   onAction,
   children,
+  glass,
 }: {
   title?: string;
   action?: string;
   onAction?: () => void;
   children: ReactNode;
+  glass?: boolean;
 }) {
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, glass && styles.glass]}>
       {title ? (
         <View style={styles.header}>
           <Text style={styles.title}>{title}</Text>
@@ -39,6 +41,11 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.md,
     gap: spacing.md,
+  },
+  glass: {
+    backgroundColor: 'rgba(255,255,255,0.7)',
+    borderColor: 'rgba(255,255,255,0.95)',
+    borderRadius: 20,
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 17, fontWeight: '700', color: colors.text },
