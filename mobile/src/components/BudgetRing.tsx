@@ -2,19 +2,15 @@ import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 import { mix, shade } from '@/lib/colors';
 
-import { colors } from './theme';
-
 export function BudgetRing({
   id,
   used,
-  expected,
   color,
   size = 96,
   stroke = 7,
 }: {
   id: string;
   used: number;
-  expected: number | null;
   color: string;
   size?: number;
   stroke?: number;
@@ -24,7 +20,6 @@ export function BudgetRing({
   const circumference = 2 * Math.PI * r;
   const filled = Math.min(used, 100) / 100;
   const overflow = Math.min(Math.max(used - 100, 0), 100) / 100;
-  const tick = expected !== null ? (Math.min(expected, 100) / 100) * Math.PI * 2 : null;
   const gradient = `ring-${id}`;
   return (
     <Svg width={size} height={size}>
@@ -59,16 +54,6 @@ export function BudgetRing({
           strokeLinecap="round"
           strokeDasharray={`${circumference * overflow} ${circumference}`}
           transform={`rotate(-90 ${c} ${c})`}
-        />
-      ) : null}
-      {tick !== null ? (
-        <Circle
-          cx={c + r * Math.sin(tick)}
-          cy={c - r * Math.cos(tick)}
-          r={3.5}
-          fill={colors.card}
-          stroke={colors.muted}
-          strokeWidth={1.5}
         />
       ) : null}
     </Svg>

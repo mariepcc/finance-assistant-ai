@@ -143,7 +143,6 @@ function Budgets({ report }: { report: Report }) {
             <BudgetRing
               id={`report-${b.category_id}`}
               used={Number(b.used_pct)}
-              expected={null}
               color={b.status === 'exceeded' ? status.exceeded : (b.color ?? colors.primary)}
               size={60}
               stroke={6}

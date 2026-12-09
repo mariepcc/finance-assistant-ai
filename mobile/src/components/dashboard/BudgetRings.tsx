@@ -1,40 +1,22 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { OUTLOOK, outlookOf } from '@/lib/budgetOutlook';
 import { mix } from '@/lib/colors';
 import { formatMoney, formatPct } from '@/lib/format';
 import type { Dashboard, DashboardBudget } from '@/lib/types';
 
 import { BudgetRing } from '../BudgetRing';
-import { colors, radius, spacing, status } from '../theme';
+import { colors, radius, spacing } from '../theme';
 
-const SIZE = 96;
-const AHEAD_MARGIN = 10;
+const SIZE = 68;
 const FALLBACK = '#94A3B8';
-
-type Pace = 'ok' | 'ahead' | 'exceeded' | 'near';
-
-const PACE: Record<
-  Pace,
-  { label: string; icon: ComponentProps<typeof Ionicons>['name']; color: string }
-> = {
-  ok: { label: 'W tempie', icon: 'checkmark-circle', color: status.ok },
-  near: { label: 'Blisko limitu', icon: 'alert-circle', color: status.warning },
-  ahead: { label: 'Szybciej niż plan', icon: 'alert-circle', color: status.warning },
-  exceeded: { label: 'Przekroczony', icon: 'close-circle', color: status.exceeded },
-};
-
-function paceOf(b: DashboardBudget, expected: number | null): Pace {
-  if (b.status === 'exceeded') return 'exceeded';
-  if (expected === null) return b.status === 'warning' ? 'near' : 'ok';
-  return Number(b.used_pct) > expected + AHEAD_MARGIN ? 'ahead' : 'ok';
-}
-
-const RISK: Record<Pace, number> = { exceeded: 0, near: 1, ahead: 1, ok: 2 };
 
 export function BudgetRings({ data, limit }: { data: Dashboard; limit?: number }) {
   const { currency } = data;
+  const [selected, setSelected] = useState<string | null>(null);
   if (data.budgets.length === 0) {
     return (
       <Text style={styles.empty}>
@@ -42,40 +24,39 @@ export function BudgetRings({ data, limit }: { data: Dashboard; limit?: number }
       </Text>
     );
   }
-  const expected = data.is_current ? (data.days_elapsed / data.days_in_month) * 100 : null;
-  const daysLeft = data.days_in_month - data.days_elapsed + 1;
   const budgets = [...data.budgets]
-    .sort(
-      (a, b) =>
-        RISK[paceOf(a, expected)] - RISK[paceOf(b, expected)] ||
-        Number(b.used_pct) - Number(a.used_pct),
-    )
+    .sort((a, b) => Number(b.used_pct) - Number(a.used_pct))
     .slice(0, limit ?? data.budgets.length);
+
+  const active = budgets.find((b) => b.category_id === selected) ?? null;
 
   return (
     <View style={{ gap: spacing.md }}>
-      <View style={styles.grid}>
+      <View style={styles.row}>
         {budgets.map((b) => {
-          const pace = paceOf(b, expected);
-          const p = PACE[pace];
+          const p = OUTLOOK[outlookOf(b)];
           const color = b.color ?? FALLBACK;
-          const remaining = Number(b.remaining);
-          const perDay = data.is_current && remaining > 0 ? remaining / daysLeft : null;
+          const isActive = b.category_id === selected;
           return (
-            <View
+            <Pressable
               key={b.category_id}
-              style={[styles.tile, { backgroundColor: mix(color, 0.93) }]}
-              accessible
-              accessibilityLabel={`${b.category}: wykorzystano ${formatPct(b.used_pct)} z ${
-                formatMoney(b.limit, currency)
-              }, ${p.label}`}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: isActive }}
+              accessibilityLabel={`${b.category}: wykorzystano ${formatPct(b.used_pct)}, ${p.label}`}
+              onPress={() => setSelected(isActive ? null : b.category_id)}
+              style={({ pressed }) => [
+                styles.item,
+                selected !== null && !isActive && { opacity: 0.45 },
+                pressed && { transform: [{ scale: 0.96 }] },
+              ]}
             >
               <View style={styles.ringWrap}>
                 <BudgetRing
                   id={b.category_id}
                   used={Number(b.used_pct)}
-                  expected={expected}
                   color={color}
+                  size={SIZE}
+                  stroke={6}
                 />
                 <View style={styles.ringCenter}>
                   <Text style={styles.pct}>
@@ -87,47 +68,75 @@ export function BudgetRings({ data, limit }: { data: Dashboard; limit?: number }
               <Text style={styles.name} numberOfLines={1}>
                 {b.category}
               </Text>
-              <View style={styles.pill}>
-                <Ionicons name={p.icon} size={12} color={p.color} />
-                <Text style={styles.pillText}>{p.label}</Text>
-              </View>
-              <Text style={styles.detail}>
-                {remaining >= 0
-                  ? `zostało ${formatMoney(b.remaining, currency)}`
-                  : `ponad limit ${formatMoney(String(-remaining), currency)}`}
-              </Text>
-              {perDay !== null ? (
-                <Text style={styles.detailSoft}>
-                  ~{formatMoney(perDay.toFixed(2), currency)} dziennie
-                </Text>
-              ) : null}
-            </View>
+            </Pressable>
           );
         })}
       </View>
-      {expected !== null ? (
-        <View style={styles.legend}>
-          <View style={styles.tickSwatch} />
-          <Text style={styles.legendText}>
-            równe tempo na dziś ({data.days_elapsed}. dzień z {data.days_in_month})
-          </Text>
+      {active ? <Details budget={active} currency={currency} /> : null}
+    </View>
+  );
+}
+
+function Details({ budget, currency }: { budget: DashboardBudget; currency: string }) {
+  const p = OUTLOOK[outlookOf(budget)];
+  const remaining = Number(budget.remaining);
+  const money = (v: string) => formatMoney(v, currency);
+  return (
+    <View style={[styles.details, { backgroundColor: mix(budget.color ?? FALLBACK, 0.93) }]}>
+      <View style={styles.detailsHead}>
+        <Text style={styles.detailsAmount}>
+          {money(budget.spent)}
+          <Text style={styles.detailsOf}> z {money(budget.limit)}</Text>
+        </Text>
+        <View style={styles.pill}>
+          <Ionicons name={p.icon} size={12} color={p.color} />
+          <Text style={styles.pillText}>{p.label}</Text>
         </View>
-      ) : null}
+      </View>
+      <Text style={styles.detail}>
+        {remaining >= 0
+          ? `Zostało ${money(budget.remaining)}`
+          : `Ponad limit o ${money(String(-remaining))}`}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        hitSlop={8}
+        onPress={() =>
+          router.push({
+            pathname: '/budget/[categoryId]',
+            params: { categoryId: budget.category_id },
+          })
+        }
+        style={styles.link}
+      >
+        <Text style={styles.linkText}>Zmień limit</Text>
+        <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
-  tile: {
-    width: '48.5%',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
+  row: { flexDirection: 'row', justifyContent: 'space-between' },
+  item: { width: '24%', alignItems: 'center', gap: 6 },
+  details: { borderRadius: radius.md, padding: spacing.md, gap: 6 },
+  detailsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  detailsAmount: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
   },
-  ringWrap: { width: SIZE, height: SIZE, marginBottom: 2 },
+  detailsOf: { fontSize: 14, fontWeight: '400', color: colors.muted },
+  link: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    alignSelf: 'flex-start',
+    marginTop: 2,
+  },
+  linkText: { fontSize: 14, fontWeight: '600', color: colors.primary },
+  ringWrap: { width: SIZE, height: SIZE },
   ringCenter: {
     position: 'absolute',
     top: 0,
@@ -138,14 +147,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pct: {
-    fontSize: 22,
+    fontSize: 17,
     fontWeight: '300',
     color: colors.text,
     fontVariant: ['tabular-nums'],
     letterSpacing: -0.5,
   },
-  pctSign: { fontSize: 13, fontWeight: '400', color: colors.muted },
-  name: { fontSize: 15, fontWeight: '600', color: colors.text },
+  pctSign: { fontSize: 11, fontWeight: '400', color: colors.muted },
+  name: { fontSize: 13, fontWeight: '600', color: colors.text },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -153,20 +162,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: 8,
     paddingVertical: 2,
-    backgroundColor: 'rgba(255,255,255,0.75)',
+    backgroundColor: 'rgba(255,255,255,0.8)',
   },
   pillText: { fontSize: 11, fontWeight: '600', color: colors.text },
   detail: { fontSize: 12, color: colors.text, fontVariant: ['tabular-nums'] },
-  detailSoft: { fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, justifyContent: 'center' },
-  tickSwatch: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: colors.muted,
-    backgroundColor: colors.card,
-  },
-  legendText: { fontSize: 12, color: colors.muted },
   empty: { fontSize: 14, color: colors.muted, lineHeight: 20, marginTop: -spacing.xs },
 });

@@ -123,6 +123,7 @@ export interface DashboardBudget {
   remaining: string;
   used_pct: string;
   status: BudgetStatus;
+  forecast_typical: string | null;
 }
 
 export interface UpcomingPayment {

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { type ComponentProps, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   type LayoutChangeEvent,
@@ -12,41 +12,18 @@ import {
   View,
 } from 'react-native';
 
-
 import { BudgetRing } from '@/components/BudgetRing';
 import { GradientBackdrop } from '@/components/GradientBackdrop';
 import { colors, radius, spacing, status } from '@/components/theme';
 import { Button, Centered, ErrorText } from '@/components/ui';
 import { useBudgets, useBudgetSuggestions } from '@/hooks/queries';
+import { OUTLOOK, outlookOf } from '@/lib/budgetOutlook';
 import { mix } from '@/lib/colors';
 import { formatMoney, formatPct, monthKey, monthTitle, shiftMonth } from '@/lib/format';
 import type { BudgetItem, BudgetsOverview } from '@/lib/types';
 
 const RING = 76;
-const AHEAD_MARGIN = 10;
 const FALLBACK = '#94A3B8';
-
-type Pace = 'ok' | 'near' | 'ahead' | 'exceeded';
-
-const PACE: Record<
-  Pace,
-  { label: string; icon: ComponentProps<typeof Ionicons>['name']; color: string }
-> = {
-  ok: { label: 'W tempie', icon: 'checkmark-circle', color: status.ok },
-  near: { label: 'Blisko limitu', icon: 'alert-circle', color: status.warning },
-  ahead: { label: 'Szybciej niż plan', icon: 'alert-circle', color: status.warning },
-  exceeded: { label: 'Przekroczony', icon: 'close-circle', color: status.exceeded },
-};
-
-function expectedPct(data: BudgetsOverview): number | null {
-  return data.is_current ? (data.days_elapsed / data.days_in_month) * 100 : null;
-}
-
-function paceOf(item: BudgetItem, expected: number | null): Pace {
-  if (item.status === 'exceeded') return 'exceeded';
-  if (expected === null) return item.status === 'warning' ? 'near' : 'ok';
-  return Number(item.used_pct) > expected + AHEAD_MARGIN ? 'ahead' : 'ok';
-}
 
 const INK = colors.text;
 const INK_SOFT = '#5B6478';
@@ -56,20 +33,16 @@ function Summary({ data }: { data: BudgetsOverview }) {
   const limit = Number(data.total_limit);
   const spent = Number(data.total_spent);
   const scale = Math.max(limit, spent, 1);
-  const expected = expectedPct(data);
   const remaining = limit - spent;
-  const daysLeft = data.days_in_month - data.days_elapsed + 1;
   const counts = { ok: 0, warn: 0, exceeded: 0 };
   for (const item of data.items) {
-    const pace = paceOf(item, expected);
-    if (pace === 'exceeded') counts.exceeded += 1;
-    else if (pace === 'ok') counts.ok += 1;
+    const outlook = outlookOf(item);
+    if (outlook === 'exceeded') counts.exceeded += 1;
+    else if (outlook === 'ok') counts.ok += 1;
     else counts.warn += 1;
   }
   const within = Math.min(spent, limit) / scale;
   const over = Math.max(spent - limit, 0) / scale;
-  const paceAmount = expected !== null ? (limit * Math.min(expected, 100)) / 100 : null;
-  const paceLeft = paceAmount !== null ? paceAmount / scale : null;
   const exceeded = spent > limit;
 
   const onLayout = (e: LayoutChangeEvent) => {
@@ -95,9 +68,6 @@ function Summary({ data }: { data: BudgetsOverview }) {
         {exceeded ? (
           <View style={[styles.limitMark, { left: `${(limit / scale) * 100}%` }]} />
         ) : null}
-        {paceLeft !== null ? (
-          <View style={[styles.paceMark, { left: `${paceLeft * 100}%` }]} />
-        ) : null}
       </View>
 
       <View style={styles.markLegend}>
@@ -117,28 +87,17 @@ function Summary({ data }: { data: BudgetsOverview }) {
             <Text style={styles.markText}>koniec limitu</Text>
           </View>
         ) : null}
-        {paceAmount !== null ? (
-          <View style={styles.markItem}>
-            <View style={styles.swatchPace} />
-            <Text style={styles.markText}>
-              równe tempo na dziś: {formatMoney(paceAmount.toFixed(2), data.currency)}
-            </Text>
-          </View>
-        ) : null}
       </View>
 
       <Text style={styles.summaryDetail}>
         {remaining >= 0
           ? `Zostało ${formatMoney(remaining.toFixed(2), data.currency)}`
           : `Ponad limit o ${formatMoney((-remaining).toFixed(2), data.currency)}`}
-        {data.is_current && remaining > 0
-          ? ` · ~${formatMoney((remaining / daysLeft).toFixed(2), data.currency)} dziennie`
-          : ''}
       </Text>
       <View style={styles.counts}>
         <View style={styles.count}>
           <Ionicons name="checkmark-circle" size={14} color={status.ok} />
-          <Text style={styles.countText}>{counts.ok} w tempie</Text>
+          <Text style={styles.countText}>{counts.ok} w limicie</Text>
         </View>
         <View style={styles.count}>
           <Ionicons name="alert-circle" size={14} color={status.warning} />
@@ -154,11 +113,9 @@ function Summary({ data }: { data: BudgetsOverview }) {
 }
 
 function BudgetCard({ item, data }: { item: BudgetItem; data: BudgetsOverview }) {
-  const expected = expectedPct(data);
-  const pace = PACE[paceOf(item, expected)];
+  const pace = OUTLOOK[outlookOf(item)];
   const color = item.color ?? FALLBACK;
   const remaining = Number(item.remaining);
-  const daysLeft = data.days_in_month - data.days_elapsed + 1;
   const forecast = item.forecast_typical !== null ? Number(item.forecast_typical) : null;
   const limit = Number(item.limit);
 
@@ -179,7 +136,6 @@ function BudgetCard({ item, data }: { item: BudgetItem; data: BudgetsOverview })
         <BudgetRing
           id={`b-${item.category_id}`}
           used={Number(item.used_pct)}
-          expected={expected}
           color={color}
           size={RING}
           stroke={6}
@@ -210,9 +166,6 @@ function BudgetCard({ item, data }: { item: BudgetItem; data: BudgetsOverview })
           {remaining >= 0
             ? `zostało ${formatMoney(item.remaining, data.currency)}`
             : `ponad limit ${formatMoney(String(-remaining), data.currency)}`}
-          {data.is_current && remaining > 0
-            ? ` · ~${formatMoney((remaining / daysLeft).toFixed(2), data.currency)}/dzień`
-            : ''}
         </Text>
         {forecast !== null ? (
           <Text style={styles.cardForecast}>
@@ -285,29 +238,22 @@ export default function BudgetsScreen() {
           </Centered>
         ) : data.items.length === 0 ? (
           <View style={styles.empty}>
-            <BudgetRing id="empty" used={0} expected={null} color={colors.primary} size={110} />
+            <BudgetRing id="empty" used={0} color={colors.primary} size={110} />
             <Text style={styles.emptyTitle}>Ustaw pierwszy limit</Text>
             <Text style={styles.emptyText}>
-              Limit pilnuje, ile wydajesz w kategorii w miesiącu. Możesz go też ustawić na
-              czacie, np. „ustaw budżet na jedzenie 1200 zł”.
+              Limit pilnuje, ile wydajesz w kategorii w miesiącu. Możesz go też ustawić na czacie,
+              np. „ustaw budżet na jedzenie 1200 zł”.
             </Text>
             <Button title="Dodaj budżet" onPress={() => router.push('/budget/new')} />
           </View>
         ) : (
           <View style={[styles.sections, budgets.isPlaceholderData && { opacity: 0.5 }]}>
             <Summary data={data} />
-            {data.items.map((item) => (
-              <BudgetCard key={item.category_id} item={item} data={data} />
-            ))}
-            {data.is_current ? (
-              <View style={styles.legend}>
-                <View style={styles.legendDot} />
-                <Text style={styles.legendText}>
-                  kropka = równe tempo na dziś ({data.days_elapsed}. dzień z{' '}
-                  {data.days_in_month})
-                </Text>
-              </View>
-            ) : null}
+            {[...data.items]
+              .sort((a, b) => Number(b.used_pct) - Number(a.used_pct))
+              .map((item) => (
+                <BudgetCard key={item.category_id} item={item} data={data} />
+              ))}
           </View>
         )}
       </ScrollView>
@@ -378,21 +324,11 @@ const styles = StyleSheet.create({
     borderRadius: 1.5,
     backgroundColor: INK,
   },
-  paceMark: {
-    position: 'absolute',
-    width: 2,
-    height: 18,
-    marginLeft: -1,
-    borderRadius: 1,
-    backgroundColor: INK_SOFT,
-    opacity: 0.8,
-  },
   markLegend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md, rowGap: 4 },
   markItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   markText: { fontSize: 12, color: INK_SOFT },
   swatchBar: { width: 14, height: 6, borderRadius: 3 },
   swatchLimit: { width: 3, height: 12, borderRadius: 1.5, backgroundColor: INK },
-  swatchPace: { width: 2, height: 12, borderRadius: 1, backgroundColor: INK_SOFT },
   summaryDetail: { fontSize: 14, color: INK, fontVariant: ['tabular-nums'] },
   counts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginTop: 2 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -445,16 +381,6 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 11, fontWeight: '600', color: colors.text },
   cardDetail: { fontSize: 12, color: colors.text, fontVariant: ['tabular-nums'] },
   cardForecast: { fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
-  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
-  legendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: colors.muted,
-    backgroundColor: colors.card,
-  },
-  legendText: { fontSize: 12, color: colors.muted },
   empty: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg },
   emptyTitle: { fontSize: 20, fontWeight: '700', color: colors.text },
   emptyText: { fontSize: 14, color: colors.muted, textAlign: 'center', lineHeight: 20 },

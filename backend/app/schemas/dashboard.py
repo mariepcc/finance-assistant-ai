@@ -34,6 +34,7 @@ class BudgetLine(BaseModel):
     remaining: Decimal
     used_pct: Decimal
     status: BudgetState
+    forecast_typical: Decimal | None = None
 
 
 class UpcomingPayment(BaseModel):

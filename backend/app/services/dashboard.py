@@ -123,20 +123,30 @@ async def budget_lines(
     start: date,
     end: date,
     colors: dict[UUID, str | None],
+    today: date | None = None,
 ) -> list[BudgetLine]:
-    return [
-        BudgetLine(
-            category_id=u.budget.category_id,
-            category=u.category_name,
-            color=colors.get(u.budget.category_id),
-            limit=u.budget.amount,
-            spent=u.spent,
-            remaining=u.budget.amount - u.spent,
-            used_pct=used_pct(u.spent, u.budget.amount),
-            status=budget_state(u.spent, u.budget.amount),
+    lines = []
+    for u in await analytics.budget_usage(session, user_id, start, end):
+        forecast = None
+        if today is not None:
+            f = await insights.forecast_month_end(
+                session, user_id, today, u.budget.category_id, u.budget.category_id
+            )
+            forecast = f.expense.typical
+        lines.append(
+            BudgetLine(
+                category_id=u.budget.category_id,
+                category=u.category_name,
+                color=colors.get(u.budget.category_id),
+                limit=u.budget.amount,
+                spent=u.spent,
+                remaining=u.budget.amount - u.spent,
+                used_pct=used_pct(u.spent, u.budget.amount),
+                status=budget_state(u.spent, u.budget.amount),
+                forecast_typical=forecast,
+            )
         )
-        for u in await analytics.budget_usage(session, user_id, start, end)
-    ]
+    return lines
 
 
 async def account_balance(
@@ -181,7 +191,9 @@ async def build(session: AsyncSession, user_id: UUID, month: str | None, today: 
         else None
     )
 
-    budgets = await budget_lines(session, user_id, start, end, colors)
+    budgets = await budget_lines(
+        session, user_id, start, end, colors, today if is_current else None
+    )
 
     upcoming: list[UpcomingPayment] = []
     unusual: list[UnusualExpense] = []

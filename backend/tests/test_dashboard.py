@@ -78,13 +78,17 @@ async def test_past_month_totals_daily_and_categories(
 
     statuses = {b["category"]: (b["used_pct"], b["status"]) for b in d["budgets"]}
     assert statuses == {"Jedzenie": ("80.0", "warning"), "Transport": ("133.3", "exceeded")}
+    assert all(b["forecast_typical"] is None for b in d["budgets"])
 
 
 async def test_current_month_has_upcoming_and_forecast(
-    client: AsyncClient, make_user: MakeUser
+    client: AsyncClient, make_user: MakeUser, session_factory: Factory
 ) -> None:
-    _, headers, cats = await make_user()
+    uid, headers, cats = await make_user()
     await add(client, headers, cats["Spożywcze"], "30.00", THIS_MONTH)
+    async with session_factory() as s:
+        s.add(Budget(user_id=uid, category_id=UUID(cats["Jedzenie"]), amount=Decimal("500.00")))
+        await s.commit()
     soon = TODAY + timedelta(days=3)
     late = TODAY + timedelta(days=40)
     for name, day in (("Netflix", soon), ("Daleko", late)):
@@ -109,6 +113,8 @@ async def test_current_month_has_upcoming_and_forecast(
     assert [u["name"] for u in d["upcoming"]] == ["Netflix"]
     assert d["forecast"] is not None
     assert Decimal(d["forecast"]["low"]) <= Decimal(d["forecast"]["typical"])
+    [food] = d["budgets"]
+    assert Decimal(food["forecast_typical"]) >= Decimal("30.00")
 
 
 async def test_isolation_and_validation(client: AsyncClient, make_user: MakeUser) -> None:
