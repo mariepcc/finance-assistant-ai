@@ -13,6 +13,8 @@ import {
   View,
 } from 'react-native';
 
+import { GradientButton } from '@/components/GradientButton';
+import { ScreenGradient } from '@/components/ScreenGradient';
 import { colors, radius, spacing } from '@/components/theme';
 import { Button, ErrorText } from '@/components/ui';
 import { useMe, useUpdateMe } from '@/hooks/queries';
@@ -26,6 +28,22 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
+
+function RowIcon({ icon }: { icon: IconName }) {
+  return (
+    <View style={styles.rowIcon}>
+      <Ionicons name={icon} size={17} color="#475569" />
+    </View>
+  );
+}
+
+function Avatar({ text }: { text: string }) {
+  return (
+    <View style={styles.avatar}>
+      <Text style={styles.avatarText}>{text}</Text>
+    </View>
+  );
+}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -56,9 +74,7 @@ function Row({
       onPress={onPress}
       style={({ pressed }) => [styles.row, !last && styles.rowBorder, pressed && { opacity: 0.6 }]}
     >
-      <View style={styles.rowIcon}>
-        <Ionicons name={icon} size={18} color={colors.primary} />
-      </View>
+      <RowIcon icon={icon} />
       <Text style={styles.rowLabel}>{label}</Text>
       {value ? <Text style={styles.rowValue}>{value}</Text> : null}
       {onPress ? <Ionicons name="chevron-forward" size={16} color={colors.muted} /> : null}
@@ -104,9 +120,7 @@ function ReportNotificationsRow() {
 
   return (
     <View style={[styles.row, styles.rowBorder]}>
-      <View style={styles.rowIcon}>
-        <Ionicons name="notifications-outline" size={18} color={colors.primary} />
-      </View>
+      <RowIcon icon="notifications-outline" />
       <View style={{ flex: 1 }}>
         <Text style={styles.rowLabel}>Powiadomienia o raportach</Text>
         <Text style={styles.rowHint}>poniedziałek i 1. dzień miesiąca, 9:00</Text>
@@ -157,96 +171,101 @@ export default function ProfileScreen() {
     ]);
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.container}
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
-    >
-      <View style={styles.hero}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initials(displayName, email)}</Text>
-        </View>
-        {editing ? (
-          <View style={styles.editor}>
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              placeholder="Jak mamy się do Ciebie zwracać?"
-              placeholderTextColor={colors.muted}
-              maxLength={60}
-              autoFocus
-              style={styles.input}
-              returnKeyType="done"
-              onSubmitEditing={save}
-            />
-            <View style={styles.editorActions}>
-              <View style={{ flex: 1 }}>
-                <Button title="Zapisz" onPress={save} loading={update.isPending} />
+    <View style={{ flex: 1 }}>
+      <ScreenGradient />
+      <ScrollView
+        contentContainerStyle={styles.container}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.hero}>
+          <Avatar text={initials(displayName, email)} />
+          {editing ? (
+            <View style={styles.editor}>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder="Jak mamy się do Ciebie zwracać?"
+                placeholderTextColor={colors.muted}
+                maxLength={60}
+                autoFocus
+                style={styles.input}
+                returnKeyType="done"
+                onSubmitEditing={save}
+              />
+              <View style={styles.editorActions}>
+                <View style={{ flex: 1 }}>
+                  <Button title="Zapisz" onPress={save} loading={update.isPending} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Button title="Anuluj" variant="secondary" onPress={() => setEditing(false)} />
+                </View>
               </View>
-              <View style={{ flex: 1 }}>
-                <Button title="Anuluj" variant="secondary" onPress={() => setEditing(false)} />
-              </View>
+              <ErrorText>{update.error?.message}</ErrorText>
             </View>
-            <ErrorText>{update.error?.message}</ErrorText>
-          </View>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Zmień imię"
-            onPress={startEditing}
-            style={styles.nameRow}
-          >
-            <Text style={styles.name}>{displayName || 'Dodaj imię'}</Text>
-            <Ionicons name="pencil" size={14} color={colors.muted} />
-          </Pressable>
-        )}
-        {email ? <Text style={styles.email}>{email}</Text> : null}
-      </View>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Zmień imię"
+              onPress={startEditing}
+              style={styles.nameRow}
+            >
+              <Text style={styles.name}>{displayName || 'Dodaj imię'}</Text>
+              <Ionicons name="pencil" size={14} color={colors.muted} />
+            </Pressable>
+          )}
+          {email ? <Text style={styles.email}>{email}</Text> : null}
+        </View>
 
-      <Section title="Ustawienia">
-        <Row icon="cash-outline" label="Waluta domyślna" value={me.data?.default_currency} />
-        <Row
-          icon="shield-checkmark-outline"
-          label="Zgoda na przetwarzanie danych"
-          value={consent ? `od ${consent}` : undefined}
-          last
-        />
-      </Section>
+        <Section title="Ustawienia">
+          <Row icon="cash-outline" label="Waluta domyślna" value={me.data?.default_currency} />
+          <Row
+            icon="shield-checkmark-outline"
+            label="Zgoda na przetwarzanie danych"
+            value={consent ? `od ${consent}` : undefined}
+            last
+          />
+        </Section>
 
-      <Section title="Finanse">
-        <Row
-          icon="wallet-outline"
-          label="Saldo początkowe"
-          value={
-            me.data?.opening_balance != null
-              ? formatMoney(me.data.opening_balance, me.data.default_currency)
-              : 'Ustaw'
-          }
-          onPress={() => router.push('/opening-balance')}
-        />
-        <Row icon="repeat" label="Stałe płatności" onPress={() => router.push('/recurring')} />
-        <Row icon="pie-chart-outline" label="Budżety" onPress={() => router.push('/budgets')} />
-        <Row icon="document-text-outline" label="Raporty" onPress={() => router.push('/reports')} />
-        <ReportNotificationsRow />
-        <Row
-          icon="chatbubbles-outline"
-          label="Asystent"
-          onPress={() => router.push('/chat')}
-          last
-        />
-      </Section>
+        <Section title="Finanse">
+          <Row
+            icon="wallet-outline"
+            label="Saldo początkowe"
+            value={
+              me.data?.opening_balance != null
+                ? formatMoney(me.data.opening_balance, me.data.default_currency)
+                : 'Ustaw'
+            }
+            onPress={() => router.push('/opening-balance')}
+          />
+          <Row icon="repeat" label="Stałe płatności" onPress={() => router.push('/recurring')} />
+          <Row icon="pie-chart-outline" label="Budżety" onPress={() => router.push('/budgets')} />
+          <Row
+            icon="document-text-outline"
+            label="Raporty"
+            onPress={() => router.push('/reports')}
+          />
+          <ReportNotificationsRow />
+          <Row icon="sparkles" label="Asystent" onPress={() => router.push('/chat')} last />
+        </Section>
 
-      <Section title="O aplikacji">
-        <Row
-          icon="information-circle-outline"
-          label="Wersja"
-          value={Constants.expoConfig?.version ?? '—'}
-        />
-        <Row icon="sparkles-outline" label="Model asystenta" value="Claude Haiku" last />
-      </Section>
+        <Section title="O aplikacji">
+          <Row
+            icon="information-circle-outline"
+            label="Wersja"
+            value={Constants.expoConfig?.version ?? '—'}
+          />
+          <Row icon="hardware-chip-outline" label="Model asystenta" value="Claude Haiku" last />
+        </Section>
 
-      <Button title="Wyloguj się" variant="danger" onPress={signOut} />
-    </ScrollView>
+        <GradientButton
+          title="Wyloguj się"
+          icon="log-out-outline"
+          tone="neutral"
+          onPress={signOut}
+        />
+      </ScrollView>
+    </View>
   );
 }
 
@@ -254,24 +273,24 @@ const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.lg, paddingBottom: spacing.lg * 2 },
   hero: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.md },
   avatar: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: colors.primary,
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: '#3730A3',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.sm,
   },
-  avatarText: { fontSize: 30, fontWeight: '700', color: colors.primaryText },
+  avatarText: { fontSize: 32, fontWeight: '700', color: colors.primaryText, letterSpacing: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   name: { fontSize: 22, fontWeight: '700', color: colors.text },
   email: { fontSize: 14, color: colors.muted },
   editor: { alignSelf: 'stretch', gap: spacing.sm },
   editorActions: { flexDirection: 'row', gap: spacing.sm },
   input: {
-    backgroundColor: colors.card,
+    backgroundColor: 'rgba(255,255,255,0.8)',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255,255,255,0.95)',
     borderRadius: radius.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: 12,
@@ -280,17 +299,18 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   sectionTitle: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
     color: colors.muted,
     textTransform: 'uppercase',
+    letterSpacing: 1,
     marginLeft: spacing.xs,
   },
   group: {
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
+    backgroundColor: 'rgba(255,255,255,0.6)',
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255,255,255,0.95)',
     overflow: 'hidden',
   },
   row: {
@@ -300,12 +320,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 13,
   },
-  rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  rowBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(30,27,75,0.1)',
+  },
   rowIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    backgroundColor: '#EEF2FF',
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.9)',
     alignItems: 'center',
     justifyContent: 'center',
   },
