@@ -7,7 +7,7 @@ import { mix } from '@/lib/colors';
 import { daysAgo, formatMoney, shortDate, today } from '@/lib/format';
 import type { Category, Transaction } from '@/lib/types';
 
-import { colors, radius, spacing } from './theme';
+import { colors, spacing } from './theme';
 
 const FALLBACK = '#94A3B8';
 const ICON = 40;
@@ -90,9 +90,24 @@ export function TransactionRow({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  grouped: { backgroundColor: colors.card, marginHorizontal: spacing.md, paddingLeft: 14 },
-  first: { borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md },
-  last: { borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md },
+  grouped: {
+    backgroundColor: 'rgba(255,255,255,0.55)',
+    marginHorizontal: spacing.md,
+    paddingLeft: 14,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: 'rgba(255,255,255,0.9)',
+  },
+  first: {
+    borderTopWidth: 1,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+  },
+  last: {
+    borderBottomWidth: 1,
+    borderBottomLeftRadius: 18,
+    borderBottomRightRadius: 18,
+  },
   icon: {
     width: ICON,
     height: ICON,
@@ -108,7 +123,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingRight: 14,
   },
-  separator: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  separator: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(79,70,229,0.12)',
+  },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   title: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: colors.text },
   meta: { fontSize: 13, color: colors.muted },

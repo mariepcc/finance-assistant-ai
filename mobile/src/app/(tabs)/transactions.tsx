@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 
+import { ScreenGradient } from '@/components/ScreenGradient';
 import { colors, radius, spacing } from '@/components/theme';
 import { TransactionRow } from '@/components/TransactionRow';
 import { Centered, Chip, ErrorText } from '@/components/ui';
@@ -98,6 +99,7 @@ export default function TransactionsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
+      <ScreenGradient />
       <View style={styles.filters}>
         <View style={styles.search}>
           <Ionicons name="search" size={18} color={colors.muted} />
@@ -211,15 +213,15 @@ export default function TransactionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  filters: { paddingTop: spacing.sm, gap: spacing.sm, backgroundColor: colors.bg },
+  filters: { paddingTop: spacing.sm, gap: spacing.sm },
   search: {
     marginHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.card,
+    backgroundColor: 'rgba(255,255,255,0.6)',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255,255,255,0.95)',
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
   },
