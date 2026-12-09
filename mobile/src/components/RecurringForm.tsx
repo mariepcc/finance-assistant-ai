@@ -75,6 +75,8 @@ export function RecurringForm({
       contentContainerStyle={styles.container}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
     >
       {initial ? null : (
         <View style={styles.row}>

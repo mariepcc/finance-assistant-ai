@@ -61,6 +61,8 @@ export default function OpeningBalanceScreen() {
       contentContainerStyle={styles.container}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
     >
       <Text style={styles.intro}>
         Wpisz, ile masz na koncie. Od tego dnia aplikacja będzie doliczać Twoje przychody i wydatki.
@@ -76,7 +78,6 @@ export default function OpeningBalanceScreen() {
             placeholder="0,00"
             placeholderTextColor="#CBD2DE"
             accessibilityLabel="Stan konta"
-            autoFocus={current === null}
             style={styles.amountInput}
           />
           <Text style={styles.currency}>{currency}</Text>

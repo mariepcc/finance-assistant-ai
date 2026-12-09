@@ -79,6 +79,8 @@ export function TransactionForm({
       contentContainerStyle={styles.container}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
     >
       <View style={styles.segment} accessibilityRole="tablist">
         {TYPES.map((t) => {
@@ -110,7 +112,6 @@ export function TransactionForm({
             placeholder="0,00"
             placeholderTextColor="#CBD2DE"
             accessibilityLabel="Kwota"
-            autoFocus={!initial}
             style={[
               styles.amountInput,
               { color: type === 'expense' ? colors.text : colors.income },

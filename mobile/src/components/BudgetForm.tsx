@@ -66,6 +66,8 @@ export function BudgetForm({
       contentContainerStyle={styles.container}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
     >
       {initialCategoryId ? (
         <View style={{ gap: spacing.sm }}>
