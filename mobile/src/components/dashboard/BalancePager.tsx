@@ -22,9 +22,10 @@ export function BalancePager({ data }: { data: Dashboard }) {
     if (width > 0) setPage(Math.round(e.nativeEvent.contentOffset.x / width));
   };
 
-  const pages = data.account
-    ? [<AccountCard key="account" data={data} />, <BalanceCard key="month" data={data} />]
-    : [<BalanceCard key="month" data={data} />, <AccountCard key="account" data={data} />];
+  const pages = [
+    <BalanceCard key="month" data={data} />,
+    <AccountCard key="account" data={data} />,
+  ];
 
   return (
     <View onLayout={onLayout} style={{ gap: spacing.sm }}>
