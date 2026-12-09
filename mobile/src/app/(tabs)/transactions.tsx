@@ -17,7 +17,8 @@ import { colors, radius, spacing } from '@/components/theme';
 import { TransactionRow } from '@/components/TransactionRow';
 import { Centered, Chip, ErrorText } from '@/components/ui';
 import { useCategories, useTransactions } from '@/hooks/queries';
-import { formatDayHeader, monthRange } from '@/lib/format';
+import { categoryIcon } from '@/lib/categories';
+import { formatDayHeader, formatMoney, monthRange } from '@/lib/format';
 import type { Transaction, TransactionFilters, TransactionType } from '@/lib/types';
 
 type Period = 'this' | 'last' | 'all';
@@ -43,12 +44,23 @@ function useDebounced<T>(value: T, ms = 300): T {
   return debounced;
 }
 
+interface DaySection {
+  title: string;
+  data: Transaction[];
+  expense: number;
+  currency: string;
+}
+
 function groupByDay(items: Transaction[]) {
-  const sections: { title: string; data: Transaction[] }[] = [];
+  const sections: DaySection[] = [];
   for (const tx of items) {
-    const last = sections[sections.length - 1];
-    if (last?.title === tx.occurred_on) last.data.push(tx);
-    else sections.push({ title: tx.occurred_on, data: [tx] });
+    let section = sections[sections.length - 1];
+    if (section?.title !== tx.occurred_on) {
+      section = { title: tx.occurred_on, data: [], expense: 0, currency: tx.currency };
+      sections.push(section);
+    }
+    section.data.push(tx);
+    if (tx.type === 'expense') section.expense += Number(tx.amount);
   }
   return sections;
 }
@@ -87,29 +99,51 @@ export default function TransactionsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.filters}>
-        <TextInput
-          style={styles.search}
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Szukaj w notatkach"
-          placeholderTextColor={colors.muted}
-          clearButtonMode="while-editing"
-        />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        <View style={styles.search}>
+          <Ionicons name="search" size={18} color={colors.muted} />
+          <TextInput
+            style={styles.searchInput}
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Szukaj w notatkach"
+            placeholderTextColor={colors.muted}
+            clearButtonMode="while-editing"
+          />
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.row}
+        >
           {PERIODS.map((p) => (
-            <Chip key={p.key} label={p.label} selected={period === p.key} onPress={() => setPeriod(p.key)} />
+            <Chip
+              key={p.key}
+              label={p.label}
+              selected={period === p.key}
+              onPress={() => setPeriod(p.key)}
+            />
           ))}
           <View style={styles.divider} />
           {TYPES.map((t) => (
-            <Chip key={t.label} label={t.label} selected={type === t.key} onPress={() => changeType(t.key)} />
+            <Chip
+              key={t.label}
+              label={t.label}
+              selected={type === t.key}
+              onPress={() => changeType(t.key)}
+            />
           ))}
         </ScrollView>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.row}
+        >
           {visibleCategories.map((c) => (
             <Chip
               key={c.id}
               label={c.name}
               color={c.color ?? undefined}
+              icon={categoryIcon(c)}
               selected={categoryId === c.id}
               onPress={() => setCategoryId(categoryId === c.id ? undefined : c.id)}
             />
@@ -130,9 +164,24 @@ export default function TransactionsScreen() {
           sections={sections}
           keyExtractor={(tx) => tx.id}
           renderSectionHeader={({ section }) => (
-            <Text style={styles.dayHeader}>{formatDayHeader(section.title)}</Text>
+            <View style={styles.dayHeader}>
+              <Text style={styles.dayTitle}>{formatDayHeader(section.title)}</Text>
+              {section.expense > 0 ? (
+                <Text style={styles.dayTotal}>
+                  −{formatMoney(section.expense.toFixed(2), section.currency)}
+                </Text>
+              ) : null}
+            </View>
           )}
-          renderItem={({ item }) => <TransactionRow tx={item} byId={byId} />}
+          renderItem={({ item, index, section }) => (
+            <TransactionRow
+              tx={item}
+              byId={byId}
+              grouped
+              first={index === 0}
+              last={index === section.data.length - 1}
+            />
+          )}
           stickySectionHeadersEnabled={false}
           onEndReached={() => {
             if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
@@ -141,7 +190,9 @@ export default function TransactionsScreen() {
           refreshControl={
             <RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} />
           }
-          ListEmptyComponent={<Text style={styles.empty}>Brak transakcji dla wybranych filtrów.</Text>}
+          ListEmptyComponent={
+            <Text style={styles.empty}>Brak transakcji dla wybranych filtrów.</Text>
+          }
           ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator /> : undefined}
           contentContainerStyle={{ paddingBottom: 96 }}
         />
@@ -163,25 +214,28 @@ const styles = StyleSheet.create({
   filters: { paddingTop: spacing.sm, gap: spacing.sm, backgroundColor: colors.bg },
   search: {
     marginHorizontal: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: colors.text,
   },
+  searchInput: { flex: 1, paddingVertical: 10, fontSize: 16, color: colors.text },
   row: { gap: spacing.sm, paddingHorizontal: spacing.md },
   divider: { width: 1, backgroundColor: colors.border, marginHorizontal: spacing.xs },
   dayHeader: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xs,
-    color: colors.muted,
-    fontWeight: '600',
-    textTransform: 'capitalize',
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md + spacing.xs,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
   },
+  dayTitle: { color: colors.text, fontSize: 14, fontWeight: '700', textTransform: 'capitalize' },
+  dayTotal: { color: colors.muted, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
   empty: { textAlign: 'center', color: colors.muted, marginTop: spacing.lg },
   fab: {
     position: 'absolute',

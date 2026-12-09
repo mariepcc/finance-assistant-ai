@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ComponentProps, ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -48,7 +49,11 @@ export function Button({
   );
 }
 
-export function Field({ label, error, ...props }: TextInputProps & { label: string; error?: string }) {
+export function Field({
+  label,
+  error,
+  ...props
+}: TextInputProps & { label: string; error?: string }) {
   return (
     <View style={{ gap: spacing.xs }}>
       <Text style={styles.label}>{label}</Text>
@@ -67,11 +72,13 @@ export function Chip({
   selected,
   onPress,
   color,
+  icon,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   color?: string;
+  icon?: ComponentProps<typeof Ionicons>['name'];
 }) {
   return (
     <Pressable
@@ -80,9 +87,19 @@ export function Chip({
       onPress={onPress}
       style={[
         styles.chip,
-        selected && { backgroundColor: color ?? colors.primary, borderColor: color ?? colors.primary },
+        selected && {
+          backgroundColor: color ?? colors.primary,
+          borderColor: color ?? colors.primary,
+        },
       ]}
     >
+      {icon ? (
+        <Ionicons
+          name={icon}
+          size={14}
+          color={selected ? colors.primaryText : (color ?? colors.muted)}
+        />
+      ) : null}
       <Text style={[styles.chipText, selected && { color: colors.primaryText }]}>{label}</Text>
     </Pressable>
   );
@@ -125,7 +142,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: 14,
     paddingVertical: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   chipText: { color: colors.text, fontSize: 14 },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, gap: 12 },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.lg,
+    gap: 12,
+  },
 });

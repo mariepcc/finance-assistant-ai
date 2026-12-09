@@ -2,64 +2,115 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { categoryLabel } from '@/lib/categories';
-import { formatMoney } from '@/lib/format';
+import { categoryIcon, categoryLabel } from '@/lib/categories';
+import { mix } from '@/lib/colors';
+import { daysAgo, formatMoney, shortDate, today } from '@/lib/format';
 import type { Category, Transaction } from '@/lib/types';
 
-import { colors, spacing } from './theme';
+import { colors, radius, spacing } from './theme';
 
-export function TransactionRow({ tx, byId }: { tx: Transaction; byId: Map<string, Category> }) {
+const FALLBACK = '#94A3B8';
+const ICON = 40;
+
+function dayLabel(iso: string): string {
+  if (iso === today()) return 'Dziś';
+  if (iso === daysAgo(1)) return 'Wczoraj';
+  return shortDate(iso);
+}
+
+export function TransactionRow({
+  tx,
+  byId,
+  showDate,
+  grouped,
+  first,
+  last,
+}: {
+  tx: Transaction;
+  byId: Map<string, Category>;
+  showDate?: boolean;
+  grouped?: boolean;
+  first?: boolean;
+  last?: boolean;
+}) {
   const category = byId.get(tx.category_id);
   const parent = category?.parent_id ? byId.get(category.parent_id) : undefined;
+  const color = parent?.color ?? category?.color ?? FALLBACK;
+  const label = categoryLabel(category, byId);
+  const title = tx.note || label;
+  const meta = [tx.note ? label : null, showDate ? dayLabel(tx.occurred_on) : null]
+    .filter(Boolean)
+    .join(' · ');
+  const amount = formatMoney(tx.amount, tx.currency, tx.type);
+
   return (
     <Pressable
-      style={({ pressed }) => [styles.item, pressed && { opacity: 0.7 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${amount}${meta ? `, ${meta}` : ''}`}
       onPress={() => router.push({ pathname: '/transaction/[id]', params: { id: tx.id } })}
+      style={({ pressed }) => [
+        styles.row,
+        grouped && styles.grouped,
+        grouped && first && styles.first,
+        grouped && last && styles.last,
+        pressed && { opacity: 0.7 },
+      ]}
     >
-      <View
-        style={[styles.dot, { backgroundColor: parent?.color ?? category?.color ?? colors.muted }]}
-      />
-      <View style={{ flex: 1 }}>
-        <View style={styles.titleRow}>
-          <Text style={styles.itemTitle}>{categoryLabel(category, byId)}</Text>
-          {tx.recurring_id ? (
-            <Ionicons
-              name="repeat"
-              size={14}
-              color={colors.muted}
-              accessibilityLabel="Stała płatność"
-            />
+      <View style={[styles.icon, { backgroundColor: mix(color, 0.85) }]}>
+        <Ionicons name={categoryIcon(category?.icon ? category : parent)} size={18} color={color} />
+      </View>
+      <View style={[styles.body, grouped && !last && styles.separator]}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <View style={styles.titleRow}>
+            <Text style={styles.title} numberOfLines={1}>
+              {title}
+            </Text>
+            {tx.recurring_id ? (
+              <Ionicons
+                name="repeat"
+                size={13}
+                color={colors.muted}
+                accessibilityLabel="Stała płatność"
+              />
+            ) : null}
+          </View>
+          {meta ? (
+            <Text style={styles.meta} numberOfLines={1}>
+              {meta}
+            </Text>
           ) : null}
         </View>
-        {tx.note ? (
-          <Text style={styles.itemNote} numberOfLines={1}>
-            {tx.note}
-          </Text>
-        ) : null}
+        <Text style={[styles.amount, tx.type === 'income' && { color: colors.income }]}>
+          {amount}
+        </Text>
       </View>
-      <Text
-        style={[styles.amount, { color: tx.type === 'expense' ? colors.expense : colors.income }]}
-      >
-        {formatMoney(tx.amount, tx.currency, tx.type)}
-      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  item: {
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  grouped: { backgroundColor: colors.card, marginHorizontal: spacing.md, paddingLeft: 14 },
+  first: { borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md },
+  last: { borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md },
+  icon: {
+    width: ICON,
+    height: ICON,
+    borderRadius: ICON / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: colors.card,
-    paddingHorizontal: spacing.md,
     paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    paddingRight: 14,
   },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  itemTitle: { fontSize: 16, color: colors.text },
-  itemNote: { fontSize: 13, color: colors.muted },
-  amount: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  separator: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  title: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: colors.text },
+  meta: { fontSize: 13, color: colors.muted },
+  amount: { fontSize: 15, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
 });
