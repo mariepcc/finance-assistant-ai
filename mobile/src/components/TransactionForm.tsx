@@ -1,24 +1,15 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { type ComponentProps, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useMe } from '@/hooks/queries';
 import { daysAgo, formatMoney, isValidIsoDate, normalizeAmount, today } from '@/lib/format';
 import type { TransactionInput, TransactionType } from '@/lib/types';
 
 import { CategoryPicker } from './CategoryPicker';
-import { colors, radius, spacing } from './theme';
 import { GradientButton } from './GradientButton';
+import { colors, radius, spacing } from './theme';
+import { TypeSegment } from './TypeSegment';
 import { Chip, ErrorText, Field } from './ui';
-
-const TYPES: {
-  value: TransactionType;
-  label: string;
-  icon: ComponentProps<typeof Ionicons>['name'];
-}[] = [
-  { value: 'expense', label: 'Wydatek', icon: 'arrow-up-circle' },
-  { value: 'income', label: 'Przychód', icon: 'arrow-down-circle' },
-];
 
 interface Props {
   initial?: TransactionInput;
@@ -82,25 +73,7 @@ export function TransactionForm({
       automaticallyAdjustKeyboardInsets
       keyboardDismissMode="interactive"
     >
-      <View style={styles.segment} accessibilityRole="tablist">
-        {TYPES.map((t) => {
-          const active = type === t.value;
-          return (
-            <Pressable
-              key={t.value}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              onPress={() => changeType(t.value)}
-              style={[styles.segmentItem, active && styles.segmentActive]}
-            >
-              <Ionicons name={t.icon} size={20} color={active ? colors.primary : colors.muted} />
-              <Text style={[styles.segmentText, active && { color: colors.primary }]}>
-                {t.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <TypeSegment value={type} onChange={changeType} />
 
       <View style={styles.section}>
         <Text style={styles.label}>Kwota</Text>
@@ -185,21 +158,6 @@ const styles = StyleSheet.create({
   section: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
   label: { fontSize: 14, color: colors.muted, fontWeight: '500' },
-  segment: { flexDirection: 'row', gap: spacing.sm },
-  segmentItem: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-  },
-  segmentActive: { backgroundColor: '#F1F5F9', borderColor: colors.primary },
-  segmentText: { fontSize: 15, fontWeight: '600', color: colors.muted },
   amountRow: {
     flexDirection: 'row',
     alignItems: 'baseline',

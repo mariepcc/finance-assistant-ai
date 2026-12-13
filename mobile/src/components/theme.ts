@@ -11,6 +11,11 @@ export const colors = {
   danger: '#DC2626',
 };
 
+export const tones = {
+  income: '#4FA585',
+  expense: '#D9708C',
+};
+
 export const status = {
   ok: '#0CA30C',
   warning: '#FAB219',

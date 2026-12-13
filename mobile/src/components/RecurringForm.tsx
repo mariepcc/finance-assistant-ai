@@ -7,9 +7,10 @@ import type { RecurringInput, TransactionType } from '@/lib/types';
 
 import { CategoryPicker } from './CategoryPicker';
 import { type Schedule, ScheduleFields } from './ScheduleFields';
-import { colors, spacing } from './theme';
 import { GradientButton } from './GradientButton';
-import { Chip, ErrorText, Field } from './ui';
+import { colors, spacing } from './theme';
+import { TypeSegment } from './TypeSegment';
+import { ErrorText, Field } from './ui';
 
 interface Props {
   initial?: RecurringInput;
@@ -78,22 +79,7 @@ export function RecurringForm({
       automaticallyAdjustKeyboardInsets
       keyboardDismissMode="interactive"
     >
-      {initial ? null : (
-        <View style={styles.row}>
-          <Chip
-            label="Wydatek"
-            selected={type === 'expense'}
-            color={colors.expense}
-            onPress={() => changeType('expense')}
-          />
-          <Chip
-            label="Przychód"
-            selected={type === 'income'}
-            color={colors.income}
-            onPress={() => changeType('income')}
-          />
-        </View>
-      )}
+      {initial ? null : <TypeSegment value={type} onChange={changeType} />}
 
       <Field
         label="Nazwa"
@@ -158,7 +144,6 @@ export function RecurringForm({
 
 const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.md },
-  row: { flexDirection: 'row', gap: spacing.sm },
   label: { fontSize: 14, color: colors.muted, fontWeight: '500' },
   hint: { fontSize: 13, color: colors.muted },
 });
