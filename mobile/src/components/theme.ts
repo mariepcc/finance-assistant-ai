@@ -4,7 +4,7 @@ export const colors = {
   text: '#0F172A',
   muted: '#64748B',
   border: '#E2E8F0',
-  primary: '#4F46E5',
+  primary: '#1F2937',
   primaryText: '#FFFFFF',
   expense: '#DC2626',
   income: '#16A34A',

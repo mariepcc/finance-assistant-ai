@@ -18,7 +18,7 @@ function signedMoney(value: string, money: Money): string {
 }
 
 const CARD_TONES = {
-  account: ['#1E1B4B', '#3730A3', '#7C3AED'],
+  account: ['#0F172A', '#1F2937', '#374151'],
   month: ['#A21C52', '#E4527A', '#F8A5A0'],
 } as const;
 

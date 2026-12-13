@@ -417,8 +417,8 @@ function PaceColumns({ data }: { data: Dashboard }) {
         amount={money(shownCurrent)}
         ghostLabel={forecast !== null ? `prognoza ~${money(forecast)}` : ' '}
         label={`${cm} · do dziś`}
-        colorsFrom="#8B5CF6"
-        colorsTo="#4338CA"
+        colorsFrom="#4B5563"
+        colorsTo="#111827"
         ghost="#F1EEFF"
         id="pace-current"
         dashed={forecast !== null}
@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: colors.primary,
     borderWidth: 2,
-    borderColor: '#C7D2FE',
+    borderColor: '#D6DCE4',
   },
   legendText: { fontSize: 12, color: colors.muted },
   note: { fontSize: 12, color: colors.muted },

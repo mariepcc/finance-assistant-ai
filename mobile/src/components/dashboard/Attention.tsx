@@ -37,8 +37,8 @@ interface Item {
 const TONE: Record<Tone, { bg: string; icon: string }> = {
   critical: { bg: '#FDECEC', icon: status.exceeded },
   warning: { bg: '#FFF6E5', icon: '#C98500' },
-  info: { bg: '#EEF2FF', icon: colors.primary },
-  accent: { bg: '#F3EDFF', icon: '#7C3AED' },
+  info: { bg: '#F1F5F9', icon: colors.primary },
+  accent: { bg: '#F3EDFF', icon: '#374151' },
 };
 
 function attentionItems(data: Dashboard, today: Date): Item[] {

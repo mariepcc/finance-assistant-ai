@@ -23,8 +23,8 @@ export function ScreenGradient() {
               y2={height}
               gradientUnits="userSpaceOnUse"
             >
-              <Stop offset="0" stopColor="#EEF0FF" />
-              <Stop offset="0.45" stopColor="#F6F4FF" />
+              <Stop offset="0" stopColor="#EEF0F3" />
+              <Stop offset="0.45" stopColor="#F5F5F6" />
               <Stop offset="1" stopColor="#FBF7F4" />
             </LinearGradient>
             <RadialGradient
@@ -34,8 +34,8 @@ export function ScreenGradient() {
               r={width * 0.8}
               gradientUnits="userSpaceOnUse"
             >
-              <Stop offset="0" stopColor="#C7D2FE" stopOpacity={0.55} />
-              <Stop offset="1" stopColor="#C7D2FE" stopOpacity={0} />
+              <Stop offset="0" stopColor="#D6DCE4" stopOpacity={0.55} />
+              <Stop offset="1" stopColor="#D6DCE4" stopOpacity={0} />
             </RadialGradient>
             <RadialGradient
               id="glowBottom"
@@ -44,8 +44,8 @@ export function ScreenGradient() {
               r={width * 0.9}
               gradientUnits="userSpaceOnUse"
             >
-              <Stop offset="0" stopColor="#E9D5FF" stopOpacity={0.45} />
-              <Stop offset="1" stopColor="#E9D5FF" stopOpacity={0} />
+              <Stop offset="0" stopColor="#EDE4DC" stopOpacity={0.45} />
+              <Stop offset="1" stopColor="#EDE4DC" stopOpacity={0} />
             </RadialGradient>
           </Defs>
           <Rect x={0} y={0} width={width} height={height} fill="url(#screen)" />

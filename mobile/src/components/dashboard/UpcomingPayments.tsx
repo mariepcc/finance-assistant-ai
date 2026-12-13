@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
   },
-  leafSoon: { borderColor: '#C7D2FE', backgroundColor: '#EEF2FF' },
+  leafSoon: { borderColor: '#D6DCE4', backgroundColor: '#F1F5F9' },
   leafTop: { alignSelf: 'stretch', backgroundColor: '#A5ACBD', paddingVertical: 2 },
   leafMonth: {
     fontSize: 9,

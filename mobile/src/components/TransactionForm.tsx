@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.card,
   },
-  segmentActive: { backgroundColor: '#EEF2FF', borderColor: colors.primary },
+  segmentActive: { backgroundColor: '#F1F5F9', borderColor: colors.primary },
   segmentText: { fontSize: 15, fontWeight: '600', color: colors.muted },
   amountRow: {
     flexDirection: 'row',

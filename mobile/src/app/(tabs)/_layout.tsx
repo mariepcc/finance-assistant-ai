@@ -41,7 +41,7 @@ export default function TabsLayout() {
           borderRadius: TAB_BAR_HEIGHT / 2,
           borderTopWidth: 0,
           backgroundColor: 'transparent',
-          shadowColor: '#1E1B4B',
+          shadowColor: '#0F172A',
           shadowOpacity: 0.08,
           shadowRadius: 20,
           shadowOffset: { width: 0, height: 6 },

@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   segment: { flex: 1, paddingVertical: 9, borderRadius: 999, alignItems: 'center' },
   segmentActive: {
     backgroundColor: '#FFFFFF',
-    shadowColor: '#1E1B4B',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.08,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 12 },
-  rowRule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(30,27,75,0.1)' },
+  rowRule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(15,23,42,0.1)' },
   badge: {
     width: 44,
     height: 44,
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeLive: { backgroundColor: '#EEF2FF' },
+  badgeLive: { backgroundColor: '#F1F5F9' },
   badgeTop: { fontSize: 9, fontWeight: '700', color: colors.muted, letterSpacing: 0.6 },
   badgeMain: { fontSize: 15, fontWeight: '800', color: colors.text, marginTop: -1 },
   title: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.text },

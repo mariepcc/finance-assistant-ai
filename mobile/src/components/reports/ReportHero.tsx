@@ -21,9 +21,9 @@ function Backdrop({ width, height }: { width: number; height: number }) {
           y2={height}
           gradientUnits="userSpaceOnUse"
         >
-          <Stop offset="0" stopColor="#3A3866" />
-          <Stop offset="0.55" stopColor="#4F4C85" />
-          <Stop offset="1" stopColor="#6E68A3" />
+          <Stop offset="0" stopColor="#1F2937" />
+          <Stop offset="0.55" stopColor="#374151" />
+          <Stop offset="1" stopColor="#4B5563" />
         </LinearGradient>
       </Defs>
       <Rect x={0} y={0} width={width} height={height} fill="url(#report-hero)" />
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
     overflow: 'hidden',
-    backgroundColor: '#4F4C85',
+    backgroundColor: '#374151',
   },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   kicker: { fontSize: 11, fontWeight: '800', color: 'rgba(255,255,255,0.75)', letterSpacing: 1.6 },

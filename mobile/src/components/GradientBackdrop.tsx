@@ -21,8 +21,8 @@ export const GradientBackdrop = memo(function GradientBackdrop({
           y2={height}
           gradientUnits="userSpaceOnUse"
         >
-          <Stop offset="0" stopColor="#E6E9FF" />
-          <Stop offset="0.55" stopColor="#F1ECFF" />
+          <Stop offset="0" stopColor="#ECEEF2" />
+          <Stop offset="0.55" stopColor="#F3F1EE" />
           <Stop offset="1" stopColor="#FFEFE6" />
         </LinearGradient>
       </Defs>

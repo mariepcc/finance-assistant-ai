@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   detailPctSign: { fontSize: 14, color: colors.muted },
-  track: { height: 6, borderRadius: 3, backgroundColor: 'rgba(30,27,75,0.08)', overflow: 'hidden' },
+  track: { height: 6, borderRadius: 3, backgroundColor: 'rgba(15,23,42,0.08)', overflow: 'hidden' },
   trackFill: { height: 6, borderRadius: 3 },
   detailFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pill: {
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   },
   ringPctSign: { fontSize: 15, color: colors.muted },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  dotPage: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(30,27,75,0.15)' },
+  dotPage: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(15,23,42,0.15)' },
   dotPageActive: { width: 18, backgroundColor: colors.primary },
   card: {
     marginTop: 26,

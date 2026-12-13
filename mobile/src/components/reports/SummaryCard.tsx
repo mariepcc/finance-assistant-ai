@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#7C3AED',
+    backgroundColor: '#374151',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -105,5 +105,5 @@ const styles = StyleSheet.create({
   title: { fontSize: 13, fontWeight: '700', color: colors.primary, textTransform: 'uppercase' },
   text: { fontSize: 16, lineHeight: 23, color: colors.text },
   muted: { fontSize: 14, lineHeight: 20, color: '#5B6478' },
-  line: { height: 12, borderRadius: 6, backgroundColor: 'rgba(79, 70, 229, 0.14)' },
+  line: { height: 12, borderRadius: 6, backgroundColor: 'rgba(31,41,55, 0.14)' },
 });

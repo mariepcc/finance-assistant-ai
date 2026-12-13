@@ -256,11 +256,11 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#E0E7FF',
+    backgroundColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: 20, fontWeight: '800', color: '#1E1B4B', letterSpacing: 0.5 },
+  avatarText: { fontSize: 20, fontWeight: '800', color: '#0F172A', letterSpacing: 0.5 },
   name: { fontSize: 19, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
   email: { fontSize: 14, color: colors.muted },
   sectionTitle: {
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   },
   rowBorder: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(30,27,75,0.1)',
+    borderBottomColor: 'rgba(15,23,42,0.1)',
   },
   rowIcon: {
     width: 32,

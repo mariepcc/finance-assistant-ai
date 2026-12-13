@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: radius.md,
   },
-  neutral: { backgroundColor: '#EEF2FF' },
+  neutral: { backgroundColor: '#F1F5F9' },
   cancel: { backgroundColor: '#FEF2F2', justifyContent: 'center' },
   label: { fontSize: 15, color: colors.text },
   slide: { flexDirection: 'row', alignItems: 'center' },

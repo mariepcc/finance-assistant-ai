@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderRadius: 10,
   },
-  legendActive: { backgroundColor: '#EEF2FF' },
+  legendActive: { backgroundColor: '#F1F5F9' },
   more: { fontSize: 14, fontWeight: '600', color: colors.primary, marginTop: spacing.sm },
   dot: { width: 12, height: 12, borderRadius: 6 },
   legendName: { fontSize: 14, color: colors.text, fontWeight: '500' },

@@ -16,7 +16,7 @@ import { colors } from './theme';
 const HEIGHT = 54;
 
 const TONES = {
-  primary: { stops: ['#4338CA', '#5B4BEA', '#8B5CF6'], solid: colors.primary, shadow: '#4338CA' },
+  primary: { stops: ['#111827', '#5B4BEA', '#4B5563'], solid: colors.primary, shadow: '#111827' },
   neutral: { stops: ['#475569', '#64748B', '#94A3B8'], solid: '#64748B', shadow: '#475569' },
 } as const;
 
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 20,
     backgroundColor: colors.primary,
-    shadowColor: '#4338CA',
+    shadowColor: '#111827',
     shadowOpacity: 0.3,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },

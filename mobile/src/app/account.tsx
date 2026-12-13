@@ -72,7 +72,7 @@ export default function AccountScreen() {
         <Text style={styles.section}>Konto</Text>
         <View style={[styles.card, styles.accountCard]}>
           <View style={styles.accountIcon}>
-            <Ionicons name="person-outline" size={24} color="#3730A3" />
+            <Ionicons name="person-outline" size={24} color="#1F2937" />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.caption}>Zalogowano jako</Text>
@@ -97,7 +97,7 @@ export default function AccountScreen() {
             </View>
           ))}
           <View style={styles.note}>
-            <Ionicons name="information-circle-outline" size={20} color="#3730A3" />
+            <Ionicons name="information-circle-outline" size={20} color="#1F2937" />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.noteTitle}>Bez powiązania z Tobą</Text>
               <Text style={styles.noteText}>
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 16,
-    backgroundColor: '#E0E7FF',
+    backgroundColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
   },

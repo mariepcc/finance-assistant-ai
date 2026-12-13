@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   },
   separator: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(79,70,229,0.12)',
+    borderBottomColor: 'rgba(31,41,55,0.12)',
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   title: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: colors.text },
