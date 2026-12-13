@@ -84,6 +84,7 @@ function RootNavigator() {
           name="opening-balance"
           options={{ title: 'Saldo początkowe', presentation: 'modal' }}
         />
+        <Stack.Screen name="account" options={{ title: 'Zarządzanie kontem' }} />
         <Stack.Screen name="reports/index" options={{ title: 'Raporty' }} />
         <Stack.Screen name="reports/[type]/[key]" options={{ title: 'Raport' }} />
       </Stack.Protected>

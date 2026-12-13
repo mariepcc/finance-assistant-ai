@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
+from sqlalchemy import delete, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,3 +23,10 @@ async def set_consent(session: AsyncSession, profile: Profile, currency: str) ->
     profile.default_currency = currency
     await session.flush()
     return profile
+
+
+async def delete_account(session: AsyncSession, user_id: UUID) -> None:
+    await session.execute(delete(Profile).where(Profile.id == user_id))
+    has_auth = (await session.execute(text("SELECT to_regclass('auth.users')"))).scalar()
+    if has_auth is not None:
+        await session.execute(text("DELETE FROM auth.users WHERE id = :id"), {"id": user_id})

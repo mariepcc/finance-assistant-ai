@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Response, status
 
 from app.api.deps import SessionDep
 from app.auth import CurrentUserDep
@@ -63,3 +63,10 @@ async def accept_consent(data: ConsentIn, user: CurrentUserDep, session: Session
     await session.commit()
     await session.refresh(profile)
     return ProfileOut.model_validate(profile)
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_me(user: CurrentUserDep, session: SessionDep) -> Response:
+    await profiles_repo.delete_account(session, user.id)
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
