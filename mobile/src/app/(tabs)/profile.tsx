@@ -2,23 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { GradientButton } from '@/components/GradientButton';
 import { ScreenGradient } from '@/components/ScreenGradient';
-import { colors, radius, spacing } from '@/components/theme';
-import { Button, ErrorText } from '@/components/ui';
-import { useMe, useUpdateMe } from '@/hooks/queries';
-import { formatMoney } from '@/lib/format';
+import { colors, spacing } from '@/components/theme';
+import { useMe } from '@/hooks/queries';
+import { formatMoney, initials } from '@/lib/format';
 import {
   disableReportNotifications,
   enableReportNotifications,
@@ -28,6 +17,8 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
+
+const DANGER = '#B4234A';
 
 function RowIcon({ icon }: { icon: IconName }) {
   return (
@@ -82,7 +73,7 @@ function Row({
   );
 }
 
-function ReportNotificationsRow() {
+function ReportNotificationsRow({ last }: { last?: boolean }) {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -119,7 +110,7 @@ function ReportNotificationsRow() {
   };
 
   return (
-    <View style={[styles.row, styles.rowBorder]}>
+    <View style={[styles.row, !last && styles.rowBorder]}>
       <RowIcon icon="notifications-outline" />
       <View style={{ flex: 1 }}>
         <Text style={styles.rowLabel}>Powiadomienia o raportach</Text>
@@ -136,33 +127,15 @@ function ReportNotificationsRow() {
   );
 }
 
-function initials(name: string | null | undefined, email: string | undefined): string {
-  const source = name?.trim() || email || '?';
-  const parts = source.split(/[\s@._-]+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? '?') + (name?.trim() ? (parts[1]?.[0] ?? '') : '')).toUpperCase();
-}
-
 export default function ProfileScreen() {
   const { session } = useAuth();
   const me = useMe();
-  const update = useUpdateMe();
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState('');
 
   const email = session?.user.email;
   const displayName = me.data?.display_name ?? null;
   const consent = me.data?.gdpr_consent_at
     ? new Date(me.data.gdpr_consent_at).toLocaleDateString('pl-PL')
     : undefined;
-
-  const startEditing = () => {
-    update.reset();
-    setName(displayName ?? '');
-    setEditing(true);
-  };
-
-  const save = () =>
-    update.mutate({ display_name: name.trim() }, { onSuccess: () => setEditing(false) });
 
   const signOut = () =>
     Alert.alert('Wylogować się?', undefined, [
@@ -176,55 +149,24 @@ export default function ProfileScreen() {
       <ScrollView
         contentContainerStyle={styles.container}
         contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
       >
         <View style={styles.hero}>
           <Avatar text={initials(displayName, email)} />
-          {editing ? (
-            <View style={styles.editor}>
-              <TextInput
-                value={name}
-                onChangeText={setName}
-                placeholder="Jak mamy się do Ciebie zwracać?"
-                placeholderTextColor={colors.muted}
-                maxLength={60}
-                autoFocus
-                style={styles.input}
-                returnKeyType="done"
-                onSubmitEditing={save}
-              />
-              <View style={styles.editorActions}>
-                <View style={{ flex: 1 }}>
-                  <Button title="Zapisz" onPress={save} loading={update.isPending} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button title="Anuluj" variant="secondary" onPress={() => setEditing(false)} />
-                </View>
-              </View>
-              <ErrorText>{update.error?.message}</ErrorText>
-            </View>
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Zmień imię"
-              onPress={startEditing}
-              style={styles.nameRow}
-            >
-              <Text style={styles.name}>{displayName || 'Dodaj imię'}</Text>
-              <Ionicons name="pencil" size={14} color={colors.muted} />
-            </Pressable>
-          )}
-          {email ? <Text style={styles.email}>{email}</Text> : null}
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.name} numberOfLines={1}>
+              {displayName || 'Twoje konto'}
+            </Text>
+            {email ? (
+              <Text style={styles.email} numberOfLines={1}>
+                {email}
+              </Text>
+            ) : null}
+          </View>
         </View>
 
-        <Section title="Ustawienia">
+        <Section title="Preferencje">
           <Row icon="cash-outline" label="Waluta domyślna" value={me.data?.default_currency} />
-          <Row
-            icon="shield-checkmark-outline"
-            label="Zgoda na przetwarzanie danych"
-            value={consent ? `od ${consent}` : undefined}
-            last
-          />
+          <ReportNotificationsRow last />
         </Section>
 
         <Section title="Finanse">
@@ -245,59 +187,80 @@ export default function ProfileScreen() {
             label="Raporty"
             onPress={() => router.push('/reports')}
           />
-          <ReportNotificationsRow />
           <Row icon="sparkles" label="Asystent" onPress={() => router.push('/chat')} last />
         </Section>
 
-        <Section title="O aplikacji">
+        <Section title="Konto">
+          <Row
+            icon="person-circle-outline"
+            label="Zarządzanie kontem"
+            onPress={() => router.push('/account')}
+            last
+          />
+        </Section>
+
+        <Section title="Informacje">
+          <Row
+            icon="shield-checkmark-outline"
+            label="Zgoda na przetwarzanie danych"
+            value={consent ? `od ${consent}` : undefined}
+          />
           <Row
             icon="information-circle-outline"
             label="Wersja"
             value={Constants.expoConfig?.version ?? '—'}
+            last
           />
-          <Row icon="hardware-chip-outline" label="Model asystenta" value="Claude Haiku" last />
         </Section>
 
-        <GradientButton
-          title="Wyloguj się"
-          icon="log-out-outline"
-          tone="neutral"
+        <Pressable
+          accessibilityRole="button"
           onPress={signOut}
-        />
+          style={({ pressed }) => [styles.signOut, pressed && { opacity: 0.7 }]}
+        >
+          <Ionicons name="log-out-outline" size={18} color={DANGER} />
+          <Text style={styles.signOutText}>Wyloguj się</Text>
+        </Pressable>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.lg, paddingBottom: spacing.lg * 2 },
-  hero: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.md },
-  avatar: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: '#3730A3',
+  signOut: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
+    gap: spacing.sm,
+    paddingVertical: 16,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: 'rgba(180,35,74,0.25)',
   },
-  avatarText: { fontSize: 32, fontWeight: '700', color: colors.primaryText, letterSpacing: 1 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  name: { fontSize: 22, fontWeight: '700', color: colors.text },
-  email: { fontSize: 14, color: colors.muted },
-  editor: { alignSelf: 'stretch', gap: spacing.sm },
-  editorActions: { flexDirection: 'row', gap: spacing.sm },
-  input: {
-    backgroundColor: 'rgba(255,255,255,0.8)',
+  signOutText: { fontSize: 16, fontWeight: '700', color: DANGER },
+  container: { padding: spacing.md, gap: spacing.lg, paddingBottom: spacing.lg * 2 },
+  hero: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.6)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.95)',
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: colors.text,
-    textAlign: 'center',
   },
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#E0E7FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontSize: 20, fontWeight: '800', color: '#1E1B4B', letterSpacing: 0.5 },
+  name: { fontSize: 19, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
+  email: { fontSize: 14, color: colors.muted },
   sectionTitle: {
     fontSize: 12,
     fontWeight: '700',

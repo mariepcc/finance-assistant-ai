@@ -168,3 +168,9 @@ export function plural(n: number, one: string, few: string, many: string): strin
   const units = n % 10;
   return units >= 2 && units <= 4 && (tens < 12 || tens > 14) ? few : many;
 }
+
+export function initials(name: string | null | undefined, email: string | undefined): string {
+  const source = name?.trim() || email || '?';
+  const parts = source.split(/[\s@._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '?') + (name?.trim() ? (parts[1]?.[0] ?? '') : '')).toUpperCase();
+}
