@@ -65,13 +65,17 @@ export function CategoryPicker({
                 style={({ pressed }) => [styles.tile, pressed && { opacity: 0.7 }]}
               >
                 <View
-                  style={[styles.circle, { backgroundColor: active ? color : mix(color, 0.85) }]}
+                  style={[
+                    styles.circle,
+                    active && { backgroundColor: mix(color, 0.88), borderColor: color },
+                  ]}
                 >
-                  <Ionicons
-                    name={categoryIcon(c)}
-                    size={22}
-                    color={active ? colors.primaryText : color}
-                  />
+                  <Ionicons name={categoryIcon(c)} size={22} color={color} />
+                  {active ? (
+                    <View style={[styles.check, { backgroundColor: color }]}>
+                      <Ionicons name="checkmark" size={11} color={colors.primaryText} />
+                    </View>
+                  ) : null}
                 </View>
                 <Text style={[styles.name, active && styles.nameActive]} numberOfLines={1}>
                   {c.name}
@@ -159,6 +163,21 @@ const styles = StyleSheet.create({
     borderRadius: 27,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderWidth: 2,
+    borderColor: 'rgba(15,23,42,0.06)',
+  },
+  check: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
   },
   name: { fontSize: 12, color: colors.muted, maxWidth: 74 },
   nameActive: { color: colors.text, fontWeight: '700' },
