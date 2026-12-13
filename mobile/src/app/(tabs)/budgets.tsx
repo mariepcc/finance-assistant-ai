@@ -14,12 +14,14 @@ import {
 import { BudgetCarousel } from '@/components/budgets/BudgetCarousel';
 import { BudgetRing } from '@/components/BudgetRing';
 import { ScreenGradient } from '@/components/ScreenGradient';
+import { useTabBarSpace } from '@/components/tabBar';
 import { colors, spacing } from '@/components/theme';
 import { Button, Centered, ErrorText } from '@/components/ui';
 import { useBudgets, useBudgetSuggestions } from '@/hooks/queries';
 import { monthKey, monthTitle, shiftMonth } from '@/lib/format';
 
 export default function BudgetsScreen() {
+  const tabSpace = useTabBarSpace();
   const current = monthKey();
   const [month, setMonth] = useState(current);
   const budgets = useBudgets(month);
@@ -31,7 +33,7 @@ export default function BudgetsScreen() {
     <View style={{ flex: 1 }}>
       <ScreenGradient />
       <ScrollView
-        contentContainerStyle={styles.container}
+        contentContainerStyle={[styles.container, { paddingBottom: tabSpace + 72 }]}
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={
           <RefreshControl
@@ -97,7 +99,7 @@ export default function BudgetsScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Dodaj budżet"
-          style={styles.fab}
+          style={[styles.fab, { bottom: tabSpace }]}
           onPress={() => router.push('/budget/new')}
         >
           <Ionicons name="add" size={30} color={colors.primaryText} />

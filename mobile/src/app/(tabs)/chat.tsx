@@ -11,6 +11,7 @@ import {
 import {
   ActivityIndicator,
   FlatList,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -23,6 +24,7 @@ import {
 import { DictationBar } from '@/components/dictation/DictationBar';
 import { MicButton } from '@/components/dictation/MicButton';
 import { ProposalCard } from '@/components/ProposalCard';
+import { useTabBarSpace } from '@/components/tabBar';
 import { colors, radius, spacing } from '@/components/theme';
 import { ScreenGradient } from '@/components/ScreenGradient';
 import { useMe } from '@/hooks/queries';
@@ -82,6 +84,24 @@ function AssistantBubble({
 }
 
 export default function ChatScreen() {
+  const tabSpace = useTabBarSpace();
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    const show = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      () => setKeyboardOpen(true),
+    );
+    const hide = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => setKeyboardOpen(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
   const { items, sending, send, setProposalState, reset } = useChat();
   const [draft, setDraft] = useState('');
   const list = useRef<FlatList<ChatItem>>(null);
@@ -190,7 +210,7 @@ export default function ChatScreen() {
           </Text>
         </Pressable>
       ) : null}
-      <View style={styles.inputRow}>
+      <View style={[styles.inputRow, { paddingBottom: keyboardOpen ? spacing.sm : tabSpace }]}>
         {!voice && items.length > 0 ? (
           <Pressable
             accessibilityRole="button"

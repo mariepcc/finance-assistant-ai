@@ -5,6 +5,7 @@ import { type ComponentProps, type ReactNode, useEffect, useState } from 'react'
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ScreenGradient } from '@/components/ScreenGradient';
+import { useTabBarSpace } from '@/components/tabBar';
 import { colors, spacing } from '@/components/theme';
 import { useMe } from '@/hooks/queries';
 import { formatMoney, initials } from '@/lib/format';
@@ -128,6 +129,7 @@ function ReportNotificationsRow({ last }: { last?: boolean }) {
 }
 
 export default function ProfileScreen() {
+  const tabSpace = useTabBarSpace();
   const { session } = useAuth();
   const me = useMe();
 
@@ -147,7 +149,7 @@ export default function ProfileScreen() {
     <View style={{ flex: 1 }}>
       <ScreenGradient />
       <ScrollView
-        contentContainerStyle={styles.container}
+        contentContainerStyle={[styles.container, { paddingBottom: tabSpace + spacing.md }]}
         contentInsetAdjustmentBehavior="automatic"
       >
         <View style={styles.hero}>

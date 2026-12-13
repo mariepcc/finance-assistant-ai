@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 
 import { ScreenGradient } from '@/components/ScreenGradient';
+import { useTabBarSpace } from '@/components/tabBar';
 import { colors, radius, spacing } from '@/components/theme';
 import { TransactionRow } from '@/components/TransactionRow';
 import { Centered, Chip, ErrorText } from '@/components/ui';
@@ -67,6 +68,7 @@ function groupByDay(items: Transaction[]) {
 }
 
 export default function TransactionsScreen() {
+  const tabSpace = useTabBarSpace();
   const [period, setPeriod] = useState<Period>('this');
   const [type, setType] = useState<TransactionType | undefined>(undefined);
   const [categoryId, setCategoryId] = useState<string | undefined>(undefined);
@@ -196,14 +198,14 @@ export default function TransactionsScreen() {
             <Text style={styles.empty}>Brak transakcji dla wybranych filtrów.</Text>
           }
           ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator /> : undefined}
-          contentContainerStyle={{ paddingBottom: 96 }}
+          contentContainerStyle={{ paddingBottom: tabSpace + 80 }}
         />
       )}
 
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Dodaj transakcję"
-        style={styles.fab}
+        style={[styles.fab, { bottom: tabSpace }]}
         onPress={() => router.push('/transaction/new')}
       >
         <Ionicons name="add" size={30} color={colors.primaryText} />

@@ -21,6 +21,7 @@ import { CategoryDonut } from '@/components/dashboard/CategoryDonut';
 import { RecentTransactions } from '@/components/dashboard/RecentTransactions';
 import { SpendingPaceChart } from '@/components/dashboard/SpendingPaceChart';
 import { UpcomingPayments } from '@/components/dashboard/UpcomingPayments';
+import { useTabBarSpace } from '@/components/tabBar';
 import { colors, spacing } from '@/components/theme';
 import { Button, Centered, ErrorText } from '@/components/ui';
 import { useCategories, useDashboard, useMe, useTransactions } from '@/hooks/queries';
@@ -31,6 +32,7 @@ const BUDGETS_SHOWN = 4;
 const RECENT_SHOWN = 5;
 
 export default function DashboardScreen() {
+  const tabSpace = useTabBarSpace();
   const month = monthKey();
   const insets = useSafeAreaInsets();
   const name = useMe().data?.display_name?.trim().split(/\s+/)[0];
@@ -56,7 +58,10 @@ export default function DashboardScreen() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView
-        contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.md }]}
+        contentContainerStyle={[
+          styles.container,
+          { paddingTop: insets.top + spacing.md, paddingBottom: tabSpace + 72 },
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={dashboard.isRefetching && !dashboard.isPlaceholderData}
@@ -153,7 +158,7 @@ export default function DashboardScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Dodaj transakcję"
-        style={styles.fab}
+        style={[styles.fab, { bottom: tabSpace }]}
         onPress={() => router.push('/transaction/new')}
       >
         <Ionicons name="add" size={30} color={colors.primaryText} />
