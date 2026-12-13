@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Href, router } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -17,7 +17,8 @@ import type { Dashboard } from '@/lib/types';
 import { colors, radius, spacing, status } from '../theme';
 
 const MAX_ITEMS = 6;
-const MAX_QUESTIONS = 3;
+const MAX_QUESTIONS = 5;
+const MAX_CONTEXT_QUESTIONS = 2;
 const SOON_DAYS = 3;
 const REPORT_FRESH_DAYS = 7;
 const NOTABLE_CHANGE_PCT = 10;
@@ -108,7 +109,22 @@ function attentionItems(data: Dashboard, today: Date): Item[] {
   return items.slice(0, MAX_ITEMS);
 }
 
-function questions(data: Dashboard): string[] {
+const GENERAL_QUESTIONS = [
+  'Ile wydam do końca miesiąca?',
+  'Na co wydaję najwięcej?',
+  'Porównaj ten miesiąc z poprzednim',
+  'Podsumuj mój ostatni tydzień',
+  'Jak minął poprzedni miesiąc?',
+  'Jakie były moje największe wydatki w tym miesiącu?',
+  'Jakie mam stałe płatności?',
+  'Ile miesięcznie kosztują mnie stałe płatności?',
+  'Czy stać mnie na większy zakup w tym miesiącu?',
+  'Ile wydaję średnio dziennie?',
+  'Jakie są moje przychody w tym miesiącu?',
+  'Czy było coś nietypowego w moich wydatkach?',
+];
+
+function contextQuestions(data: Dashboard): string[] {
   const result: string[] = [];
   const exceeded = data.budgets.find((b) => b.status === 'exceeded');
   if (exceeded) result.push(`Dlaczego budżet „${exceeded.category}” jest przekroczony?`);
@@ -116,12 +132,38 @@ function questions(data: Dashboard): string[] {
     result.push('Dlaczego wydatki są wyższe niż miesiąc temu?');
   }
   if (data.unusual.length) result.push('Czy było coś nietypowego?');
-  result.push('Ile wydam do końca miesiąca?', 'Na co wydaję najwięcej?');
-  return result.slice(0, MAX_QUESTIONS);
+  return result.slice(0, MAX_CONTEXT_QUESTIONS);
+}
+
+function dataQuestions(data: Dashboard): string[] {
+  const result: string[] = [];
+  const top = data.categories[0];
+  if (top) {
+    result.push(`Ile wydaję na „${top.name}”?`, `Jak zmieniły się wydatki na „${top.name}”?`);
+  }
+  if (data.budgets.length) result.push('Ile zostało mi w budżetach?');
+  else result.push('Jaki budżet warto ustawić?');
+  if (data.upcoming.length) result.push('Jakie płatności czekają mnie wkrótce?');
+  return result;
+}
+
+function rank(text: string, seed: number): number {
+  let h = Math.floor(seed * 2 ** 31);
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 2654435761);
+  return h >>> 0;
+}
+
+function questions(data: Dashboard, seed: number): string[] {
+  const context = contextQuestions(data);
+  const pool = [...dataQuestions(data), ...GENERAL_QUESTIONS]
+    .filter((q) => !context.includes(q))
+    .sort((a, b) => rank(a, seed) - rank(b, seed));
+  return [...context, ...pool].slice(0, MAX_QUESTIONS);
 }
 
 export function Attention({ data }: { data: Dashboard }) {
   const items = attentionItems(data, new Date());
+  const [seed] = useState(Math.random);
 
   return (
     <View style={{ gap: spacing.md }}>
@@ -176,7 +218,7 @@ export function Attention({ data }: { data: Dashboard }) {
         <View style={styles.assistant}>
           <Ionicons name="sparkles" size={16} color={colors.primaryText} />
         </View>
-        {questions(data).map((q) => (
+        {questions(data, seed).map((q) => (
           <Pressable
             key={q}
             accessibilityRole="button"
