@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 12, fontWeight: '600', color: colors.text, fontVariant: ['tabular-nums'] },
   more: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   moreText: { fontSize: 13, fontWeight: '600', color: colors.primary },
-  summary: { alignItems: 'center', gap: 2 },
+  summary: { alignItems: 'center', gap: 2, marginBottom: 18 },
   kicker: { fontSize: 11, fontWeight: '700', color: colors.muted, letterSpacing: 1.2 },
   big: {
     fontSize: 34,
