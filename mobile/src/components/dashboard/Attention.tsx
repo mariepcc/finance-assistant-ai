@@ -17,7 +17,7 @@ import type { Dashboard } from '@/lib/types';
 import { colors, radius, spacing, status } from '../theme';
 
 const MAX_ITEMS = 6;
-const MAX_QUESTIONS = 5;
+const MAX_QUESTIONS = 6;
 const MAX_CONTEXT_QUESTIONS = 2;
 const SOON_DAYS = 3;
 const REPORT_FRESH_DAYS = 7;
@@ -164,6 +164,7 @@ function questions(data: Dashboard, seed: number): string[] {
 export function Attention({ data }: { data: Dashboard }) {
   const items = attentionItems(data, new Date());
   const [seed] = useState(Math.random);
+  const asked = questions(data, seed);
 
   return (
     <View style={{ gap: spacing.md }}>
@@ -215,20 +216,30 @@ export function Attention({ data }: { data: Dashboard }) {
         contentContainerStyle={styles.row}
         style={styles.bleed}
       >
-        <View style={styles.assistant}>
-          <Ionicons name="sparkles" size={16} color={colors.primaryText} />
+        <View style={styles.rows}>
+          {[0, 1].map((row) => (
+            <View key={row} style={styles.questionRow}>
+              {row === 0 ? (
+                <View style={styles.assistant}>
+                  <Ionicons name="sparkles" size={16} color={colors.primaryText} />
+                </View>
+              ) : null}
+              {asked
+                .filter((_, i) => i % 2 === row)
+                .map((q) => (
+                  <Pressable
+                    key={q}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Zapytaj asystenta: ${q}`}
+                    onPress={() => router.push({ pathname: '/chat', params: { q } })}
+                    style={({ pressed }) => [styles.chip, pressed && { opacity: 0.7 }]}
+                  >
+                    <Text style={styles.chipText}>{q}</Text>
+                  </Pressable>
+                ))}
+            </View>
+          ))}
         </View>
-        {questions(data, seed).map((q) => (
-          <Pressable
-            key={q}
-            accessibilityRole="button"
-            accessibilityLabel={`Zapytaj asystenta: ${q}`}
-            onPress={() => router.push({ pathname: '/chat', params: { q } })}
-            style={({ pressed }) => [styles.chip, pressed && { opacity: 0.7 }]}
-          >
-            <Text style={styles.chipText}>{q}</Text>
-          </Pressable>
-        ))}
       </ScrollView>
     </View>
   );
@@ -280,5 +291,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 9,
   },
+  rows: { gap: 8 },
+  questionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   chipText: { fontSize: 14, color: colors.text, fontWeight: '500' },
 });
