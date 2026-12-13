@@ -30,7 +30,7 @@ function CardBackdrop({ width, height, tone }: { width: number; height: number; 
   const sheen = `sheen-${tone}`;
   if (width === 0 || height === 0) return null;
   return (
-    <Svg style={StyleSheet.absoluteFill} width={width} height={height}>
+    <Svg style={styles.backdrop} width={width} height={height + 4}>
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" x2={width} y2={height} gradientUnits="userSpaceOnUse">
           <Stop offset="0" stopColor={stops[0]} />
@@ -50,8 +50,8 @@ function CardBackdrop({ width, height, tone }: { width: number; height: number; 
           <Stop offset="0.6" stopColor="#FFFFFF" stopOpacity={0} />
         </LinearGradient>
       </Defs>
-      <Rect x={0} y={0} width={width} height={height} fill={`url(#${id})`} />
-      <Rect x={0} y={0} width={width} height={height} fill={`url(#${sheen})`} />
+      <Rect x={0} y={0} width={width} height={height + 4} fill={`url(#${id})`} />
+      <Rect x={0} y={0} width={width} height={height + 4} fill={`url(#${sheen})`} />
       {[0, 1, 2, 3].map((k) => (
         <Circle
           key={k}
@@ -96,6 +96,7 @@ function CreditCard({
       style={({ pressed }) => [
         styles.card,
         styles.credit,
+        { backgroundColor: CARD_TONES[tone][2] },
         pressed && { transform: [{ scale: 0.99 }] },
       ]}
     >
@@ -250,6 +251,7 @@ export function BalanceCard({ data }: { data: Dashboard }) {
 }
 
 const styles = StyleSheet.create({
+  backdrop: { position: 'absolute', top: 0, left: 0 },
   card: {
     flex: 1,
     borderRadius: 20,
