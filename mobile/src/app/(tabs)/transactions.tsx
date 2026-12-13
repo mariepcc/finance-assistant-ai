@@ -121,6 +121,7 @@ export default function TransactionsScreen() {
         >
           {PERIODS.map((p) => (
             <Chip
+              soft
               key={p.key}
               label={p.label}
               selected={period === p.key}
@@ -130,6 +131,7 @@ export default function TransactionsScreen() {
           <View style={styles.divider} />
           {TYPES.map((t) => (
             <Chip
+              soft
               key={t.label}
               label={t.label}
               selected={type === t.key}
@@ -144,6 +146,7 @@ export default function TransactionsScreen() {
         >
           {visibleCategories.map((c) => (
             <Chip
+              soft
               key={c.id}
               label={c.name}
               color={c.color ?? undefined}

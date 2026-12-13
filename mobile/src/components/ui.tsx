@@ -10,6 +10,8 @@ import {
   View,
 } from 'react-native';
 
+import { mix } from '@/lib/colors';
+
 import { colors, radius, spacing } from './theme';
 
 export function Button({
@@ -73,13 +75,18 @@ export function Chip({
   onPress,
   color,
   icon,
+  soft,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   color?: string;
   icon?: ComponentProps<typeof Ionicons>['name'];
+  soft?: boolean;
 }) {
+  const accent = color ?? colors.primary;
+  const softOn = soft && selected;
+  const solidOn = !soft && selected;
   return (
     <Pressable
       accessibilityRole="button"
@@ -87,20 +94,27 @@ export function Chip({
       onPress={onPress}
       style={[
         styles.chip,
-        selected && {
-          backgroundColor: color ?? colors.primary,
-          borderColor: color ?? colors.primary,
-        },
+        solidOn && { backgroundColor: accent, borderColor: accent },
+        softOn && { backgroundColor: mix(accent, 0.86), borderColor: accent },
       ]}
     >
       {icon ? (
         <Ionicons
           name={icon}
           size={14}
-          color={selected ? colors.primaryText : (color ?? colors.muted)}
+          color={solidOn ? colors.primaryText : softOn ? accent : (color ?? colors.muted)}
         />
       ) : null}
-      <Text style={[styles.chipText, selected && { color: colors.primaryText }]}>{label}</Text>
+      <Text
+        style={[
+          styles.chipText,
+          solidOn && { color: colors.primaryText },
+          softOn && styles.chipTextSoft,
+        ]}
+      >
+        {label}
+      </Text>
+      {softOn ? <Ionicons name="checkmark" size={14} color={accent} /> : null}
     </Pressable>
   );
 }
@@ -147,6 +161,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   chipText: { color: colors.text, fontSize: 14 },
+  chipTextSoft: { fontWeight: '600' },
   centered: {
     flex: 1,
     alignItems: 'center',
