@@ -2,7 +2,8 @@ import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { formatMoney, normalizeAmount } from '@/lib/format';
+import { OUTLOOK, outlookOf } from '@/lib/budgetOutlook';
+import { formatMoney, formatPct, normalizeAmount } from '@/lib/format';
 import type { BudgetItem, BudgetSuggestion } from '@/lib/types';
 
 import { colors, radius, spacing, status } from './theme';
@@ -23,6 +24,33 @@ interface Props {
   onSubmit: (input: { categoryId: string; amount: string }) => void;
   onDelete?: () => void;
   deleting?: boolean;
+}
+
+function explanation(item: BudgetItem, currency: string): string | null {
+  const money = (v: number) => formatMoney(String(Math.round(v)), currency);
+  const forecast = item.forecast_typical !== null ? Number(item.forecast_typical) : null;
+  switch (outlookOf(item)) {
+    case 'exceeded':
+      return `Limit jest już przekroczony o ${formatMoney(String(-Number(item.remaining)), currency)}.`;
+    case 'risk':
+      return `Przy obecnym tempie wydatki w tej kategorii mogą sięgnąć ok. ${money(
+        forecast ?? 0,
+      )} do końca miesiąca, czyli więcej niż limit. Zostało ${formatMoney(
+        item.remaining,
+        currency,
+      )}, więc warto trochę zwolnić.`;
+    case 'near':
+      return `Wydano już ${formatPct(item.used_pct)} limitu. Zostało ${formatMoney(
+        item.remaining,
+        currency,
+      )}.`;
+    case 'ok':
+      return forecast !== null
+        ? `Przy obecnym tempie wydatki wyniosą ok. ${money(
+            forecast,
+          )} do końca miesiąca, czyli zmieszczą się w limicie.`
+        : null;
+  }
 }
 
 function roundTo50(value: number): string {
@@ -92,6 +120,19 @@ export function BudgetForm({
                 W tym miesiącu wydano {formatMoney(current.spent, currency)} z{' '}
                 {formatMoney(current.limit, currency)}
               </Text>
+            </View>
+          ) : null}
+          {current && explanation(current, currency) ? (
+            <View style={styles.outlook}>
+              <View style={styles.outlookHead}>
+                <Ionicons
+                  name={OUTLOOK[outlookOf(current)].icon}
+                  size={16}
+                  color={OUTLOOK[outlookOf(current)].color}
+                />
+                <Text style={styles.outlookTitle}>{OUTLOOK[outlookOf(current)].label}</Text>
+              </View>
+              <Text style={styles.outlookText}>{explanation(current, currency)}</Text>
             </View>
           ) : null}
         </View>
@@ -198,6 +239,18 @@ const styles = StyleSheet.create({
   },
   currency: { fontSize: 18, fontWeight: '600', color: colors.muted },
   note: { fontSize: 13, color: colors.muted, textAlign: 'center' },
+  outlook: {
+    marginTop: spacing.sm,
+    padding: 14,
+    gap: 6,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.7)',
+    borderWidth: 1,
+    borderColor: 'rgba(15,23,42,0.06)',
+  },
+  outlookHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  outlookTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
+  outlookText: { fontSize: 14, lineHeight: 20, color: colors.muted },
   delete: {
     flexDirection: 'row',
     alignItems: 'center',
