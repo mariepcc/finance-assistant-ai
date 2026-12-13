@@ -16,7 +16,7 @@ import { colors } from './theme';
 const HEIGHT = 54;
 
 const TONES = {
-  primary: { stops: ['#111827', '#5B4BEA', '#4B5563'], solid: colors.primary, shadow: '#111827' },
+  primary: { stops: ['#0F172A', '#1F2937', '#475569'], solid: colors.primary, shadow: '#111827' },
   neutral: { stops: ['#475569', '#64748B', '#94A3B8'], solid: '#64748B', shadow: '#475569' },
 } as const;
 
