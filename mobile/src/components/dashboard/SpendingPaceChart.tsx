@@ -29,6 +29,7 @@ const HEIGHT = 190;
 const PAD = { left: 44, right: 16, top: 14, bottom: 24 };
 const REFERENCE = '#B8BEC9';
 const GRID = '#EEF0F4';
+const CURRENT = '#1E3A6E';
 
 function niceMax(value: number): number {
   if (value <= 0) return 100;
@@ -171,7 +172,7 @@ function PaceChart({ data }: { data: Dashboard }) {
                   y1={y(lastValue)}
                   x2={x(last)}
                   y2={y(forecast.typical)}
-                  stroke={colors.primary}
+                  stroke={CURRENT}
                   strokeWidth={2}
                   strokeDasharray="4 4"
                   opacity={0.6}
@@ -181,7 +182,7 @@ function PaceChart({ data }: { data: Dashboard }) {
                   x2={x(last)}
                   y1={y(forecast.low)}
                   y2={y(forecast.high)}
-                  stroke={colors.primary}
+                  stroke={CURRENT}
                   strokeWidth={8}
                   strokeLinecap="round"
                   opacity={0.2}
@@ -190,7 +191,7 @@ function PaceChart({ data }: { data: Dashboard }) {
                   cx={x(last)}
                   cy={y(forecast.typical)}
                   r={5}
-                  fill={colors.primary}
+                  fill={CURRENT}
                   stroke={colors.card}
                   strokeWidth={2}
                 />
@@ -200,7 +201,7 @@ function PaceChart({ data }: { data: Dashboard }) {
             {current.length > 1 ? (
               <Path
                 d={linePath(current, x, y)}
-                stroke={colors.primary}
+                stroke={CURRENT}
                 strokeWidth={2.5}
                 fill="none"
                 strokeLinejoin="round"
@@ -212,7 +213,7 @@ function PaceChart({ data }: { data: Dashboard }) {
                 cx={x(current.length - 1)}
                 cy={y(lastValue)}
                 r={4.5}
-                fill={colors.primary}
+                fill={CURRENT}
                 stroke={colors.card}
                 strokeWidth={2}
               />
@@ -233,7 +234,7 @@ function PaceChart({ data }: { data: Dashboard }) {
                     cx={x(active)}
                     cy={y(readCurrent)}
                     r={5}
-                    fill={colors.primary}
+                    fill={CURRENT}
                     stroke={colors.card}
                     strokeWidth={2}
                   />
@@ -256,7 +257,7 @@ function PaceChart({ data }: { data: Dashboard }) {
 
       <View style={styles.legend}>
         <View style={styles.legendItem}>
-          <View style={[styles.swatch, { backgroundColor: colors.primary }]} />
+          <View style={[styles.swatch, { backgroundColor: CURRENT }]} />
           <Text style={styles.legendText}>{MONTHS_SHORT[cm]}</Text>
         </View>
         <View style={styles.legendItem}>
@@ -398,6 +399,20 @@ function PaceColumns({ data }: { data: Dashboard }) {
     >
       <Column
         progress={progress}
+        sofar={expense}
+        whole={forecast ?? expense}
+        max={max}
+        amount={money(shownCurrent)}
+        ghostLabel={forecast !== null ? `prognoza ~${money(forecast)}` : ' '}
+        label={`${cm} · do dziś`}
+        colorsFrom="#3F5F99"
+        colorsTo={CURRENT}
+        ghost="#E8EDF6"
+        id="pace-current"
+        dashed={forecast !== null}
+      />
+      <Column
+        progress={progress}
         sofar={previousSame}
         whole={previousTotal}
         max={max}
@@ -408,20 +423,6 @@ function PaceColumns({ data }: { data: Dashboard }) {
         colorsTo="#8A93A6"
         ghost="#EEF0F4"
         id="pace-previous"
-      />
-      <Column
-        progress={progress}
-        sofar={expense}
-        whole={forecast ?? expense}
-        max={max}
-        amount={money(shownCurrent)}
-        ghostLabel={forecast !== null ? `prognoza ~${money(forecast)}` : ' '}
-        label={`${cm} · do dziś`}
-        colorsFrom="#4B5563"
-        colorsTo="#111827"
-        ghost="#F1EEFF"
-        id="pace-current"
-        dashed={forecast !== null}
       />
     </View>
   );
@@ -465,7 +466,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
-  fill: { width: '100%', overflow: 'hidden', borderRadius: 18 },
+  fill: { width: '100%', overflow: 'hidden' },
   fillSvg: { position: 'absolute', bottom: 0 },
   columnAmount: {
     fontSize: 18,
@@ -498,7 +499,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: colors.primary,
+    backgroundColor: CURRENT,
     borderWidth: 2,
     borderColor: '#D6DCE4',
   },
