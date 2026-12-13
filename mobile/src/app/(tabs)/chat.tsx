@@ -38,6 +38,18 @@ const EXAMPLES: { text: string; icon: ComponentProps<typeof Ionicons>['name'] }[
   { text: 'Porównaj wydatki z poprzednim miesiącem', icon: 'swap-horizontal-outline' },
 ];
 
+function withBold(text: string) {
+  return text.split(/\*\*([^*]+)\*\*/g).map((part, i) =>
+    i % 2 ? (
+      <Text key={i} style={{ fontWeight: '700' }}>
+        {part}
+      </Text>
+    ) : (
+      part.replace(/\*\*/g, '')
+    ),
+  );
+}
+
 function Avatar({ size = 26 }: { size?: number }) {
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
@@ -60,7 +72,7 @@ function AssistantBubble({
       <View style={styles.assistantBody}>
         {item.text ? (
           <View style={[styles.bubble, styles.assistantBubble]}>
-            <Text style={styles.assistantText}>{item.text}</Text>
+            <Text style={styles.assistantText}>{withBold(item.text)}</Text>
           </View>
         ) : null}
         {item.status ? (
