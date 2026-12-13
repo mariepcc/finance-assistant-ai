@@ -6,8 +6,10 @@ import { Button, ErrorText, Field } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 
 const MIN_PASSWORD = 8;
+const MAX_NAME = 60;
 
 export default function RegisterScreen() {
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
@@ -17,6 +19,11 @@ export default function RegisterScreen() {
 
   async function signUp() {
     setError(null);
+    const fullName = name.trim().replace(/\s+/g, ' ');
+    if (fullName.split(' ').length < 2) {
+      setError('Podaj imię i nazwisko');
+      return;
+    }
     if (password.length < MIN_PASSWORD) {
       setError(`Hasło musi mieć co najmniej ${MIN_PASSWORD} znaków`);
       return;
@@ -29,6 +36,7 @@ export default function RegisterScreen() {
     const { data, error: authError } = await supabase.auth.signUp({
       email: email.trim(),
       password,
+      options: { data: { display_name: fullName } },
     });
     setLoading(false);
     if (authError) {
@@ -43,6 +51,15 @@ export default function RegisterScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={styles.container}
     >
+      <Field
+        label="Imię i nazwisko"
+        value={name}
+        onChangeText={setName}
+        autoCapitalize="words"
+        autoComplete="name"
+        textContentType="name"
+        maxLength={MAX_NAME}
+      />
       <Field
         label="E-mail"
         value={email}
@@ -67,7 +84,7 @@ export default function RegisterScreen() {
         title="Utwórz konto"
         onPress={signUp}
         loading={loading}
-        disabled={!email || !password}
+        disabled={!name.trim() || !email || !password}
       />
     </KeyboardAvoidingView>
   );
