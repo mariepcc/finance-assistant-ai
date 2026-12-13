@@ -7,6 +7,7 @@ import type { RecurringInput, TransactionType } from '@/lib/types';
 
 import { CategoryPicker } from './CategoryPicker';
 import { type Schedule, ScheduleFields } from './ScheduleFields';
+import { DangerButton } from './DangerButton';
 import { GradientButton } from './GradientButton';
 import { colors, spacing } from './theme';
 import { TypeSegment } from './TypeSegment';
@@ -129,10 +130,10 @@ export function RecurringForm({
           loading={submitting}
         />
         {onDelete ? (
-          <GradientButton
+          <DangerButton
             title="Usuń stałą płatność"
             icon="trash"
-            tone="neutral"
+            filled
             onPress={onDelete}
             loading={deleting}
           />

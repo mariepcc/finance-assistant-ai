@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { DangerButton } from '@/components/DangerButton';
 import { ScreenGradient } from '@/components/ScreenGradient';
 import { useTabBarSpace } from '@/components/tabBar';
 import { colors, spacing } from '@/components/theme';
@@ -18,8 +19,6 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
-
-const DANGER = '#B4234A';
 
 function RowIcon({ icon }: { icon: IconName }) {
   return (
@@ -215,32 +214,13 @@ export default function ProfileScreen() {
           />
         </Section>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={signOut}
-          style={({ pressed }) => [styles.signOut, pressed && { opacity: 0.7 }]}
-        >
-          <Ionicons name="log-out-outline" size={18} color={DANGER} />
-          <Text style={styles.signOutText}>Wyloguj się</Text>
-        </Pressable>
+        <DangerButton title="Wyloguj się" icon="log-out-outline" onPress={signOut} />
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  signOut: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingVertical: 16,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: 'rgba(180,35,74,0.25)',
-  },
-  signOutText: { fontSize: 16, fontWeight: '700', color: DANGER },
   container: { padding: spacing.md, gap: spacing.lg, paddingBottom: spacing.lg * 2 },
   hero: {
     flexDirection: 'row',
