@@ -8,7 +8,7 @@ import { colors, radius } from '../theme';
 
 const SOON_DAYS = 1;
 
-function CalendarLeaf({ iso, soon }: { iso: string; soon: boolean }) {
+export function CalendarLeaf({ iso, soon }: { iso: string; soon: boolean }) {
   const [, m, d] = iso.split('-').map(Number) as [number, number, number];
   return (
     <View style={[styles.leaf, soon && styles.leafSoon]}>

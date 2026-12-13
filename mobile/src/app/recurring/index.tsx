@@ -1,23 +1,247 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
+  Animated,
+  Easing,
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
 
-import { colors, radius, spacing } from '@/components/theme';
+import { CalendarLeaf } from '@/components/dashboard/UpcomingPayments';
+import { ScreenGradient } from '@/components/ScreenGradient';
+import { colors, spacing } from '@/components/theme';
 import { Centered, ErrorText } from '@/components/ui';
 import { useCategories, useRecurringList, useUpdateRecurring } from '@/hooks/queries';
-import { categoryLabel } from '@/lib/categories';
-import { formatDate, formatMoney, formatSchedule } from '@/lib/format';
-import type { Category, RecurringRule } from '@/lib/types';
+import { categoryIcon } from '@/lib/categories';
+import { mix } from '@/lib/colors';
+import { daysUntil, formatMoney, formatSchedule, plural } from '@/lib/format';
+import type { RecurringList, RecurringRule } from '@/lib/types';
+
+const FALLBACK = '#94A3B8';
+const SOON_DAYS = 7;
+const INCOME_TONE = '#4FA585';
+const EXPENSE_TONE = '#D9708C';
+
+function GrowBar({ share, color }: { share: number; color: string }) {
+  const [grow] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    Animated.timing(grow, {
+      toValue: Math.max(Math.min(share, 1), 0),
+      duration: 700,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [grow, share]);
+
+  return (
+    <View style={styles.track}>
+      <Animated.View
+        style={[
+          styles.bar,
+          {
+            backgroundColor: color,
+            width: grow.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+          },
+        ]}
+      />
+    </View>
+  );
+}
+
+function Summary({ data }: { data: RecurringList }) {
+  const currency = data.items[0]?.currency ?? 'PLN';
+  const active = data.items.filter((r) => r.active).length;
+  const income = Number(data.monthly_income);
+  const expense = Number(data.monthly_expense);
+  const scale = Math.max(income, expense, 1);
+  const left = income - expense;
+
+  return (
+    <View style={styles.summary}>
+      <Text style={styles.kicker}>
+        MIESIĘCZNIE · {active}{' '}
+        {plural(active, 'AKTYWNA PŁATNOŚĆ', 'AKTYWNE PŁATNOŚCI', 'AKTYWNYCH PŁATNOŚCI')}
+      </Text>
+      <View style={styles.compare}>
+        <View style={styles.side}>
+          <View style={styles.labelRow}>
+            <View style={[styles.dot, { backgroundColor: INCOME_TONE }]} />
+            <Text style={styles.sideLabel}>Stałe przychody</Text>
+          </View>
+          <Text style={styles.sideValue} numberOfLines={1} adjustsFontSizeToFit>
+            {formatMoney(data.monthly_income, currency, income > 0 ? 'income' : undefined)}
+          </Text>
+          <GrowBar share={income / scale} color={INCOME_TONE} />
+        </View>
+        <View style={styles.side}>
+          <View style={styles.labelRow}>
+            <View style={[styles.dot, { backgroundColor: EXPENSE_TONE }]} />
+            <Text style={styles.sideLabel}>Stałe wydatki</Text>
+          </View>
+          <Text style={styles.sideValue} numberOfLines={1} adjustsFontSizeToFit>
+            {formatMoney(data.monthly_expense, currency)}
+          </Text>
+          <GrowBar share={expense / scale} color={EXPENSE_TONE} />
+        </View>
+      </View>
+      <View style={styles.result}>
+        {income > 0 ? (
+          <Text style={styles.resultText}>
+            {left >= 0 ? 'Po stałych opłatach zostaje ' : 'Stałe opłaty przewyższają przychody o '}
+            <Text style={styles.resultStrong}>
+              {formatMoney(Math.abs(left).toFixed(2), currency)}
+            </Text>
+            {left >= 0 ? ` · opłaty to ${Math.round((expense / income) * 100)}% przychodów` : ''}
+          </Text>
+        ) : (
+          <Text style={styles.resultText}>
+            Dodaj stały przychód, np. pensję, żeby zobaczyć, ile zostaje po opłatach.
+          </Text>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function SoftToggle({
+  value,
+  disabled,
+  onChange,
+  label,
+}: {
+  value: boolean;
+  disabled: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+}) {
+  const [anim] = useState(() => new Animated.Value(value ? 1 : 0));
+
+  useEffect(() => {
+    Animated.timing(anim, {
+      toValue: value ? 1 : 0,
+      duration: 180,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: false,
+    }).start();
+  }, [anim, value]);
+
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value, disabled }}
+      accessibilityLabel={label}
+      disabled={disabled}
+      hitSlop={8}
+      onPress={() => onChange(!value)}
+    >
+      <Animated.View
+        style={[
+          styles.toggle,
+          {
+            backgroundColor: anim.interpolate({
+              inputRange: [0, 1],
+              outputRange: ['rgba(15,23,42,0.08)', '#9CA3AF'],
+            }),
+          },
+        ]}
+      >
+        <Animated.View
+          style={[
+            styles.thumb,
+            {
+              transform: [
+                { translateX: anim.interpolate({ inputRange: [0, 1], outputRange: [0, 14] }) },
+              ],
+            },
+          ]}
+        />
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+function RecurringRow({ rule, last }: { rule: RecurringRule; last: boolean }) {
+  const update = useUpdateRecurring();
+  const soon = rule.active && daysUntil(rule.next_due_on) <= SOON_DAYS;
+
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/recurring/[id]', params: { id: rule.id } })}
+      style={({ pressed }) => [styles.row, !last && styles.separator, pressed && { opacity: 0.7 }]}
+    >
+      <View style={!rule.active && { opacity: 0.45 }}>
+        <CalendarLeaf iso={rule.next_due_on} soon={soon} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[styles.title, !rule.active && styles.mutedText]} numberOfLines={1}>
+          {rule.name}
+        </Text>
+        <Text style={styles.note} numberOfLines={1}>
+          {rule.active
+            ? formatSchedule(rule.frequency, rule.day_of_month, rule.month)
+            : 'wstrzymana'}
+        </Text>
+      </View>
+      <Text
+        style={[
+          styles.amount,
+          rule.type === 'income' && { color: colors.income },
+          !rule.active && styles.mutedText,
+        ]}
+      >
+        {formatMoney(rule.amount, rule.currency, rule.type)}
+      </Text>
+      <SoftToggle
+        value={rule.active}
+        disabled={update.isPending}
+        onChange={(active) => update.mutate({ id: rule.id, input: { active } })}
+        label={rule.active ? 'Wstrzymaj płatność' : 'Wznów płatność'}
+      />
+    </Pressable>
+  );
+}
+
+type CategoryGroup = {
+  key: string;
+  name: string;
+  color: string;
+  icon: ReturnType<typeof categoryIcon>;
+  monthly: number;
+  currency: string;
+  rules: RecurringRule[];
+};
+
+function Group({ group }: { group: CategoryGroup }) {
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <View style={styles.groupHead}>
+        <View style={[styles.groupIcon, { backgroundColor: mix(group.color, 0.85) }]}>
+          <Ionicons name={group.icon} size={15} color={group.color} />
+        </View>
+        <Text style={styles.groupTitle} numberOfLines={1}>
+          {group.name}
+        </Text>
+        {group.monthly > 0 ? (
+          <Text style={styles.groupSum}>
+            {formatMoney(group.monthly.toFixed(2), group.currency)} / mies.
+          </Text>
+        ) : null}
+      </View>
+      <View style={styles.card}>
+        {group.rules.map((rule, i) => (
+          <RecurringRow key={rule.id} rule={rule} last={i === group.rules.length - 1} />
+        ))}
+      </View>
+    </View>
+  );
+}
 
 export default function RecurringScreen() {
   const list = useRecurringList();
@@ -27,66 +251,76 @@ export default function RecurringScreen() {
     [categories.data],
   );
 
-  if (list.isPending) {
-    return (
-      <Centered>
-        <ActivityIndicator />
-      </Centered>
-    );
-  }
-  if (list.isError) {
-    return (
-      <Centered>
-        <ErrorText>{list.error.message}</ErrorText>
-      </Centered>
-    );
-  }
-
-  const currency = list.data.items[0]?.currency ?? 'PLN';
+  const items = list.data?.items;
+  const groups = useMemo(() => {
+    const map = new Map<string, CategoryGroup>();
+    for (const rule of items ?? []) {
+      const category = byId.get(rule.category_id);
+      const top = category?.parent_id ? byId.get(category.parent_id) : category;
+      const key = top?.id ?? 'other';
+      const group = map.get(key) ?? {
+        key,
+        name: top?.name ?? 'Inne',
+        color: top?.color ?? FALLBACK,
+        icon: categoryIcon(top),
+        monthly: 0,
+        currency: rule.currency,
+        rules: [],
+      };
+      group.rules.push(rule);
+      if (rule.active) group.monthly += Number(rule.monthly_amount);
+      map.set(key, group);
+    }
+    const byDue = (a: RecurringRule, b: RecurringRule) =>
+      Number(b.active) - Number(a.active) || a.next_due_on.localeCompare(b.next_due_on);
+    return [...map.values()]
+      .map((g) => ({ ...g, rules: [...g.rules].sort(byDue) }))
+      .sort((a, b) => b.monthly - a.monthly || a.name.localeCompare(b.name, 'pl'));
+  }, [items, byId]);
 
   return (
     <View style={{ flex: 1 }}>
-      <FlatList
-        data={list.data.items}
-        keyExtractor={(rule) => rule.id}
-        renderItem={({ item }) => <RecurringRow rule={item} byId={byId} />}
-        ListHeaderComponent={
-          list.data.items.length > 0 ? (
-            <View style={styles.summary}>
-              <Text style={styles.summaryLabel}>Miesięcznie</Text>
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryText}>Wydatki</Text>
-                <Text style={[styles.summaryAmount, { color: colors.expense }]}>
-                  {formatMoney(list.data.monthly_expense, currency, 'expense')}
-                </Text>
+      <ScreenGradient />
+      {list.isPending ? (
+        <Centered>
+          <ActivityIndicator />
+        </Centered>
+      ) : list.isError ? (
+        <Centered>
+          <ErrorText>{list.error.message}</ErrorText>
+        </Centered>
+      ) : (
+        <ScrollView
+          contentContainerStyle={styles.container}
+          contentInsetAdjustmentBehavior="automatic"
+          refreshControl={
+            <RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} />
+          }
+        >
+          {list.data.items.length === 0 ? (
+            <View style={styles.empty}>
+              <View style={styles.emptyIcon}>
+                <Ionicons name="repeat" size={28} color={colors.muted} />
               </View>
-              {Number(list.data.monthly_income) > 0 ? (
-                <View style={styles.summaryRow}>
-                  <Text style={styles.summaryText}>Przychody</Text>
-                  <Text style={[styles.summaryAmount, { color: colors.income }]}>
-                    {formatMoney(list.data.monthly_income, currency, 'income')}
-                  </Text>
-                </View>
-              ) : null}
+              <Text style={styles.emptyTitle}>Brak stałych płatności</Text>
+              <Text style={styles.emptyText}>
+                Dodaj je przyciskiem + albo napisz na czacie, np. „Spotify 23,99 zł co miesiąc”.
+              </Text>
             </View>
-          ) : undefined
-        }
-        ListEmptyComponent={
-          <Text style={styles.empty}>
-            Nie masz jeszcze stałych płatności. Dodaj je przyciskiem + albo napisz na czacie, np.
-            „Spotify 23,99 zł co miesiąc”.
-          </Text>
-        }
-        refreshControl={
-          <RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} />
-        }
-        contentContainerStyle={{ paddingBottom: 96 }}
-        contentInsetAdjustmentBehavior="automatic"
-      />
+          ) : (
+            <>
+              <Summary data={list.data} />
+              {groups.map((group) => (
+                <Group key={group.key} group={group} />
+              ))}
+            </>
+          )}
+        </ScrollView>
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Dodaj stałą płatność"
-        style={styles.fab}
+        style={({ pressed }) => [styles.fab, pressed && { opacity: 0.8 }]}
         onPress={() => router.push('/recurring/new')}
       >
         <Ionicons name="add" size={30} color={colors.primaryText} />
@@ -95,88 +329,104 @@ export default function RecurringScreen() {
   );
 }
 
-function RecurringRow({ rule, byId }: { rule: RecurringRule; byId: Map<string, Category> }) {
-  const update = useUpdateRecurring();
-  const category = byId.get(rule.category_id);
-  const parent = category?.parent_id ? byId.get(category.parent_id) : undefined;
-  return (
-    <Pressable
-      style={({ pressed }) => [styles.item, pressed && { opacity: 0.7 }]}
-      onPress={() => router.push({ pathname: '/recurring/[id]', params: { id: rule.id } })}
-    >
-      <View
-        style={[styles.dot, { backgroundColor: parent?.color ?? category?.color ?? colors.muted }]}
-      />
-      <View style={{ flex: 1, opacity: rule.active ? 1 : 0.5 }}>
-        <Text style={styles.itemTitle}>{rule.name}</Text>
-        <Text style={styles.itemNote} numberOfLines={1}>
-          {categoryLabel(category, byId)} ·{' '}
-          {formatSchedule(rule.frequency, rule.day_of_month, rule.month)}
-        </Text>
-        <Text style={styles.itemNote}>
-          {rule.active ? `Następna: ${formatDate(rule.next_due_on)}` : 'Wstrzymana'}
-        </Text>
-      </View>
-      <View style={styles.right}>
-        <Text
-          style={[
-            styles.amount,
-            { color: rule.type === 'expense' ? colors.expense : colors.income },
-            !rule.active && { opacity: 0.5 },
-          ]}
-        >
-          {formatMoney(rule.amount, rule.currency, rule.type)}
-        </Text>
-        <Switch
-          value={rule.active}
-          disabled={update.isPending}
-          onValueChange={(active) => update.mutate({ id: rule.id, input: { active } })}
-          accessibilityLabel={rule.active ? 'Wstrzymaj płatność' : 'Wznów płatność'}
-        />
-      </View>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
+  container: { padding: spacing.md, gap: spacing.lg, paddingBottom: 110 },
   summary: {
-    margin: spacing.md,
+    gap: spacing.md,
     padding: spacing.md,
-    gap: spacing.xs,
-    backgroundColor: colors.card,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.6)',
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
+    borderColor: 'rgba(255,255,255,0.95)',
   },
-  summaryLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.muted,
-    textTransform: 'uppercase',
+  kicker: { fontSize: 11, fontWeight: '700', color: colors.muted, letterSpacing: 1.2 },
+  compare: { flexDirection: 'row', gap: spacing.md },
+  side: { flex: 1, gap: 4 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  sideLabel: { fontSize: 13, color: colors.muted },
+  sideValue: {
+    fontSize: 24,
+    fontWeight: '300',
+    color: colors.text,
+    letterSpacing: -0.5,
+    fontVariant: ['tabular-nums'],
   },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  summaryText: { fontSize: 16, color: colors.text },
-  summaryAmount: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  item: {
-    flexDirection: 'row',
+  track: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(15,23,42,0.05)',
+    overflow: 'hidden',
+    marginTop: 4,
+  },
+  bar: { height: 6, borderRadius: 3 },
+  result: {
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(15,23,42,0.1)',
+  },
+  resultText: { fontSize: 13, color: colors.muted, lineHeight: 19 },
+  resultStrong: { color: colors.text, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: spacing.xs },
+  groupIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     alignItems: 'center',
-    gap: 12,
-    backgroundColor: colors.card,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    justifyContent: 'center',
   },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  itemTitle: { fontSize: 16, color: colors.text },
-  itemNote: { fontSize: 13, color: colors.muted },
-  right: { alignItems: 'flex-end', gap: spacing.xs },
-  amount: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  empty: { textAlign: 'center', color: colors.muted, margin: spacing.lg },
+  groupTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text },
+  groupSum: { fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] },
+  card: {
+    backgroundColor: 'rgba(255,255,255,0.6)',
+    borderColor: 'rgba(255,255,255,0.95)',
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: spacing.md,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
+  toggle: { width: 36, height: 22, borderRadius: 11, padding: 3 },
+  thumb: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
+  },
+  separator: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(15,23,42,0.1)',
+  },
+  title: { fontSize: 15, fontWeight: '600', color: colors.text },
+  note: { fontSize: 12, color: colors.muted },
+  mutedText: { color: colors.muted },
+  amount: { fontSize: 15, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
+  empty: { alignItems: 'center', gap: spacing.sm, paddingTop: 80 },
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(255,255,255,0.7)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.xs,
+  },
+  emptyTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
+  emptyText: {
+    fontSize: 14,
+    color: colors.muted,
+    textAlign: 'center',
+    lineHeight: 20,
+    paddingHorizontal: spacing.lg,
+  },
   fab: {
     position: 'absolute',
     right: spacing.md,
-    bottom: spacing.md,
+    bottom: 32,
     width: 56,
     height: 56,
     borderRadius: 28,
