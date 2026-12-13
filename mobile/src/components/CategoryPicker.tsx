@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useCategories } from '@/hooks/queries';
-import { categoryIcon } from '@/lib/categories';
+import { byPopularity, categoryIcon } from '@/lib/categories';
 import { mix } from '@/lib/colors';
 import type { Category, TransactionType } from '@/lib/types';
 
@@ -33,7 +33,7 @@ export function CategoryPicker({
   const categories = useCategories(kind);
   if (categories.isPending) return <ActivityIndicator />;
 
-  const all = categories.data ?? [];
+  const all = byPopularity(categories.data ?? []);
   const selected = all.find((c) => c.id === value);
   const parentId = selected?.parent_id ?? selected?.id ?? null;
   const parents = all.filter((c) => c.parent_id === null);

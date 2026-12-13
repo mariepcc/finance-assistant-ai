@@ -18,3 +18,57 @@ export function categoryLabel(category: Category | undefined, byId: Map<string, 
 export function joinLabel(category: string, subcategory: string | null): string {
   return subcategory ? `${category} · ${subcategory}` : category;
 }
+
+const POPULARITY = [
+  'Jedzenie',
+  'Spożywcze',
+  'Restauracje',
+  'Kawiarnie',
+  'Zamówienia online',
+  'Zakupy',
+  'Drogeria',
+  'Ubrania',
+  'Elektronika',
+  'Inne zakupy',
+  'Transport',
+  'Komunikacja miejska',
+  'Paliwo',
+  'Taksówki',
+  'Rachunki',
+  'Prąd i gaz',
+  'Internet i telefon',
+  'Subskrypcje',
+  'Woda i ogrzewanie',
+  'Ubezpieczenia',
+  'Mieszkanie',
+  'Czynsz',
+  'Wyposażenie',
+  'Remonty',
+  'Rozrywka',
+  'Streaming',
+  'Kino',
+  'Koncerty',
+  'Książki',
+  'Gry',
+  'Kultura',
+  'Zdrowie',
+  'Apteka',
+  'Lekarz',
+  'Sport',
+  'Podróże',
+  'Przejazdy',
+  'Noclegi',
+  'Atrakcje',
+  'Wynagrodzenie',
+  'Inne przychody',
+  'Inne',
+];
+
+function popularityRank(c: Category): number {
+  const i = POPULARITY.indexOf(c.name);
+  return i === -1 ? POPULARITY.length - 1 : i;
+}
+
+export function byPopularity(list: Category[]): Category[] {
+  return [...list].sort((a, b) => popularityRank(a) - popularityRank(b));
+}
