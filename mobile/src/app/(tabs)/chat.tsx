@@ -32,9 +32,9 @@ import { type AssistantItem, type ChatItem, useChat } from '@/hooks/useChat';
 import { useDictation } from '@/hooks/useDictation';
 
 const EXAMPLES: { text: string; icon: ComponentProps<typeof Ionicons>['name'] }[] = [
-  { text: 'Kawa 14 zł i bilet 4,40', icon: 'receipt-outline' },
-  { text: 'Ile wydałam w tym miesiącu na jedzenie?', icon: 'restaurant-outline' },
-  { text: 'Jak stoją moje budżety?', icon: 'pie-chart-outline' },
+  { text: 'Kawa 17 zł i bilet 4,40 zł', icon: 'receipt-outline' },
+  { text: 'Na co wydaję najwięcej?', icon: 'pie-chart-outline' },
+  { text: 'Jak stoją moje budżety?', icon: 'wallet-outline' },
   { text: 'Porównaj wydatki z poprzednim miesiącem', icon: 'swap-horizontal-outline' },
 ];
 
@@ -172,8 +172,7 @@ export default function ChatScreen() {
               {name ? `Cześć, ${name}! W czym pomóc?` : 'W czym mogę pomóc?'}
             </Text>
             <Text style={styles.emptyText}>
-              Napisz wydatek zwykłym zdaniem albo zadaj pytanie. Zapis następuje dopiero po
-              potwierdzeniu.
+              Powiedz lub napisz wydatek albo zapytaj o swoje finanse.
             </Text>
             <View style={styles.examples}>
               {EXAMPLES.map((example) => (
