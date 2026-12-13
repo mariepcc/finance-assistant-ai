@@ -63,7 +63,21 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="chat"
-        options={{ title: 'Czat', tabBarIcon: icon('chatbubble-outline') }}
+        options={{
+          title: 'Czat',
+          tabBarIcon: icon('chatbubble-outline'),
+          headerRight: () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Co potrafi asystent"
+              hitSlop={8}
+              style={{ paddingHorizontal: 16 }}
+              onPress={() => router.push('/assistant-info')}
+            >
+              <Ionicons name="information-circle-outline" size={24} color={colors.primary} />
+            </Pressable>
+          ),
+        }}
       />
       <Tabs.Screen
         name="transactions"
