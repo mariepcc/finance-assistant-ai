@@ -53,7 +53,7 @@ DEFAULT_CATEGORIES: list[DefaultCategory] = [
         "Podróże",
         EXPENSE,
         "airplane",
-        "#1BAF7A",
+        "#139CA8",
         "wyjazdy poza miasto: przejazdy, noclegi, atrakcje",
         (
             ("Przejazdy", "pociąg, autobus lub samolot na wyjazd do innego miasta"),
@@ -65,7 +65,7 @@ DEFAULT_CATEGORIES: list[DefaultCategory] = [
         "Mieszkanie",
         EXPENSE,
         "home",
-        "#6250D6",
+        "#8A4A86",
         None,
         (
             ("Czynsz", "czynsz, najem"),
