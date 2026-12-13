@@ -15,7 +15,7 @@ import {
 
 import { CalendarLeaf } from '@/components/dashboard/UpcomingPayments';
 import { ScreenGradient } from '@/components/ScreenGradient';
-import { colors, spacing } from '@/components/theme';
+import { colors, spacing, tones } from '@/components/theme';
 import { Centered, ErrorText } from '@/components/ui';
 import { useCategories, useRecurringList, useUpdateRecurring } from '@/hooks/queries';
 import { categoryIcon } from '@/lib/categories';
@@ -25,8 +25,6 @@ import type { RecurringList, RecurringRule } from '@/lib/types';
 
 const FALLBACK = '#94A3B8';
 const SOON_DAYS = 7;
-const INCOME_TONE = '#4FA585';
-const EXPENSE_TONE = '#D9708C';
 
 function GrowBar({ share, color }: { share: number; color: string }) {
   const [grow] = useState(() => new Animated.Value(0));
@@ -72,23 +70,23 @@ function Summary({ data }: { data: RecurringList }) {
       <View style={styles.compare}>
         <View style={styles.side}>
           <View style={styles.labelRow}>
-            <View style={[styles.dot, { backgroundColor: INCOME_TONE }]} />
+            <View style={[styles.dot, { backgroundColor: tones.income }]} />
             <Text style={styles.sideLabel}>Stałe przychody</Text>
           </View>
           <Text style={styles.sideValue} numberOfLines={1} adjustsFontSizeToFit>
             {formatMoney(data.monthly_income, currency, income > 0 ? 'income' : undefined)}
           </Text>
-          <GrowBar share={income / scale} color={INCOME_TONE} />
+          <GrowBar share={income / scale} color={tones.income} />
         </View>
         <View style={styles.side}>
           <View style={styles.labelRow}>
-            <View style={[styles.dot, { backgroundColor: EXPENSE_TONE }]} />
+            <View style={[styles.dot, { backgroundColor: tones.expense }]} />
             <Text style={styles.sideLabel}>Stałe wydatki</Text>
           </View>
           <Text style={styles.sideValue} numberOfLines={1} adjustsFontSizeToFit>
             {formatMoney(data.monthly_expense, currency)}
           </Text>
-          <GrowBar share={expense / scale} color={EXPENSE_TONE} />
+          <GrowBar share={expense / scale} color={tones.expense} />
         </View>
       </View>
       <View style={styles.result}>
@@ -333,40 +331,48 @@ const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.lg, paddingBottom: 110 },
   summary: {
     gap: spacing.md,
-    padding: spacing.md,
+    padding: 20,
     borderRadius: 24,
-    backgroundColor: 'rgba(255,255,255,0.6)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.95)',
+    backgroundColor: '#1F2937',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
   },
-  kicker: { fontSize: 11, fontWeight: '700', color: colors.muted, letterSpacing: 1.2 },
-  compare: { flexDirection: 'row', gap: spacing.md },
+  kicker: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: 'rgba(255,255,255,0.55)',
+    letterSpacing: 1.2,
+  },
+  compare: { flexDirection: 'row', gap: 20 },
   side: { flex: 1, gap: 4 },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  sideLabel: { fontSize: 13, color: colors.muted },
+  sideLabel: { fontSize: 13, color: 'rgba(255,255,255,0.7)' },
   sideValue: {
     fontSize: 24,
     fontWeight: '300',
-    color: colors.text,
+    color: '#FFFFFF',
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
   },
   track: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: 'rgba(15,23,42,0.05)',
+    backgroundColor: 'rgba(255,255,255,0.1)',
     overflow: 'hidden',
     marginTop: 4,
   },
   bar: { height: 6, borderRadius: 3 },
   result: {
-    paddingTop: spacing.sm,
+    paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(15,23,42,0.1)',
+    borderTopColor: 'rgba(255,255,255,0.15)',
   },
-  resultText: { fontSize: 13, color: colors.muted, lineHeight: 19 },
-  resultStrong: { color: colors.text, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  resultText: { fontSize: 13, color: 'rgba(255,255,255,0.7)', lineHeight: 19 },
+  resultStrong: { color: '#FFFFFF', fontWeight: '700', fontVariant: ['tabular-nums'] },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: spacing.xs },
   groupIcon: {
     width: 26,
